@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DAA Self-Learning Portfolio (26ECSC202) — Rohan Chivate</title>
+  <meta name="description"
+    content="2nd Year Engineering Self-Learning Portfolio for Design and Analysis of Algorithms (26ECSC202) by Rohan Chivate, KLE Technological University." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <header class="site-header">
+    <nav class="nav-bar" aria-label="Primary Navigation">
+      <a class="brand-link" href="index.html">
+        <span class="brand-code">26ECSC202</span>
+        <span>DAA Portfolio</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="about-me.html">About Me</a>
+        <a class="nav-link" href="about-course.html">About Course</a>
+        <a class="nav-link" href="theory.html">Theory</a>
+        <a class="nav-link" href="lab.html">Lab</a>
+        <div class="nav-dropdown">
+          <button class="dropdown-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+            Topics <span aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-menu" role="menu">
+            <a class="dropdown-item" href="topics/master-theorem.html" role="menuitem"><span
+                class="dropdown-num">01</span> Master Theorem</a>
+            <a class="dropdown-item" href="topics/strassen.html" role="menuitem"><span class="dropdown-num">02</span>
+              Strassen's Matrix Multiplication</a>
+            <a class="dropdown-item" href="topics/combinatorial.html" role="menuitem"><span
+                class="dropdown-num">03</span> Combinatorial Generation</a>
+            <a class="dropdown-item" href="topics/topological-sort.html" role="menuitem"><span
+                class="dropdown-num">04</span> Topological Sorting</a>
+            <a class="dropdown-item" href="topics/skip-lists.html" role="menuitem"><span class="dropdown-num">05</span>
+              Skip Lists</a>
+            <a class="dropdown-item" href="topics/boyer-moore.html" role="menuitem"><span class="dropdown-num">06</span>
+              Boyer-Moore String Matching</a>
+            <a class="dropdown-item" href="topics/tsp.html" role="menuitem"><span class="dropdown-num">07</span> TSP
+              (Branch &amp; Bound)</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="topic-pill-bar" aria-label="Topic Quick Links">
+      <div class="topic-pill-scroll">
+        <a class="topic-pill" href="topics/master-theorem.html">01 · Master Theorem</a>
+        <a class="topic-pill" href="topics/strassen.html">02 · Strassen's Matrix</a>
+        <a class="topic-pill" href="topics/combinatorial.html">03 · Combinatorial Gen</a>
+        <a class="topic-pill" href="topics/topological-sort.html">04 · Topological Sort</a>
+        <a class="topic-pill" href="topics/skip-lists.html">05 · Skip Lists</a>
+        <a class="topic-pill" href="topics/boyer-moore.html">06 · Boyer-Moore</a>
+        <a class="topic-pill" href="topics/tsp.html">07 · TSP (Branch &amp; Bound)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-section" aria-labelledby="portfolio-title">
+      <div>
+        <span class="hero-eyebrow">26ECSC202 · Semester III · Self-Learning Portfolio</span>
+        <h1 id="portfolio-title">Design and Analysis of Algorithms</h1>
+        <p class="hero-subtitle">
+          An academic collection of recurrence analysis, classic algorithmic paradigms, C++ implementations,
+          execution traces, and empirical runtime benchmarks prepared for 2nd Year Engineering coursework.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="topics/master-theorem.html">Start with Topic 01</a>
+        </div>
+      </div>
+
+      <aside id="about-me" class="student-panel" aria-label="About Me">
+        <h2 class="student-panel-title">About Me</h2>
+        <p style="font-size: 0.88rem; margin-bottom: 0.85rem;">
+          2nd-year Engineering undergraduate at KLE Technological University exploring algorithm design, complexity
+          analysis, and C++ systems implementation.
+        </p>
+        <dl class="student-meta-list">
+          <div class="student-meta-row">
+            <dt class="student-meta-label">Name</dt>
+            <dd class="student-meta-val">Rohan Chivate</dd>
+          </div>
+          <div class="student-meta-row">
+            <dt class="student-meta-label">Roll No</dt>
+            <dd class="student-meta-val mono">239</dd>
+          </div>
+          <div class="student-meta-row">
+            <dt class="student-meta-label">USN</dt>
+            <dd class="student-meta-val mono">01fe25BCS149</dd>
+          </div>
+          <div class="student-meta-row">
+            <dt class="student-meta-label">Institution</dt>
+            <dd class="student-meta-val">KLE Technological University</dd>
+          </div>
+          <div class="student-meta-row">
+            <dt class="student-meta-label">Course</dt>
+            <dd class="student-meta-val mono">26ECSC202 (Sem III)</dd>
+          </div>
+        </dl>
+      </aside>
+    </section>
+
+    <section id="about-course" class="callout" style="margin-bottom: 2rem;" aria-labelledby="about-course-heading">
+      <div class="callout-title" id="about-course-heading">About the Course — Design and Analysis of Algorithms
+        (26ECSC202)</div>
+      <p>
+        This Semester III core course covers asymptotic recurrence analysis (Master Theorem), divide-and-conquer
+        algorithms (Strassen's Matrix Multiplication), exhaustive search (Combinatorial Generation), graph traversals
+        (Topological Sorting), randomized data structures (Skip Lists), string matching (Boyer-Moore), and state-space
+        optimization (TSP via Branch &amp; Bound).
+      </p>
+    </section>
+
+    <section id="theory" aria-labelledby="syllabus-topics-heading">
+      <div class="section-header">
+        <h2 id="syllabus-topics-heading">Theory &amp; Lab Modules</h2>
+        <p id="lab" class="section-caption">7 self-learning modules · Theory notes (01–07) &amp; C++ Lab benchmarks
+          (02–07)</p>
+      </div>
+
+      <div class="topics-grid">
+        <article class="topic-card">
+          <div>
+            <div class="topic-card-top">
+              <span class="topic-num">01</span>
+              <span class="unit-badge">Unit 1 · Foundations</span>
+            </div>
+            <h3 class="topic-card-title">Master Theorem</h3>
+            <p class="topic-card-desc">
+              Asymptotic solution of divide-and-conquer recurrences across all three standard cases, plus boundary cases
+              where the theorem does not apply.
+            </p>
+          </div>
+          <div class="topic-card-footer">
+            <span class="scope-tag">Theory Only</span>
+            <a class="explore-link" href="topics/master-theorem.html">Explore Topic →</a>
+          </div>
+        </article>
+
+        <article class="topic-card">
+          <div>
+            <div class="topic-card-top">
+              <span class="topic-num">02</span>
+              <span class="unit-badge">Unit 1 · Divide &amp; Conquer</span>
+            </div>
+            <h3 class="topic-card-title">Strassen's Matrix Multiplication</h3>
+            <p class="topic-card-desc">
+              Sub-cubic matrix multiplication using seven recursive block products instead of eight, with C++ benchmarks
+              against the cubic O(n³) method.
+            </p>
+          </div>
+          <div class="topic-card-footer">
+            <span class="scope-tag">Theory + C++ Lab</span>
+            <a class="explore-link" href="topics/strassen.html">Explore Topic →</a>
+          </div>
+        </article>
+
+        <article class="topic-card">
+          <div>
+            <div class="topic-card-top">
+              <span class="topic-num">03</span>
+              <span class="unit-badge">Unit 2 · Exhaustive Search</span>
+            </div>
+            <h3 class="topic-card-title">Combinatorial Generation</h3>
+            <p class="topic-card-desc">
+              Systematic generation of power sets, k-combinations, and permutations via bitmasking, backtracking, and
+              swap recursion.
+            </p>
+          </div>
+          <div class="topic-card-footer">
+            <span class="scope-tag">Theory + C++ Lab</span>
+            <a class="explore-link" href="topics/combinatorial.html">Explore Topic →</a>
+          </div>
+        </article>
+
+        <article class="topic-card">
+          <div>
+            <div class="topic-card-top">
+              <span class="topic-num">04</span>
+              <span class="unit-badge">Unit 2 · Graph Algorithms</span>
+            </div>
+            <h3 class="topic-card-title">Topological Sorting</h3>
+            <p class="topic-card-desc">
+              Linear dependency ordering on Directed Acyclic Graphs using DFS finish-time reversal, benchmarked against
+              Kahn's in-degree algorithm.
+            </p>
+          </div>
+          <div class="topic-card-footer">
+            <span class="scope-tag">Theory + C++ Lab</span>
+            <a class="explore-link" href="topics/topological-sort.html">Explore Topic →</a>
+          </div>
+        </article>
+
+        <article class="topic-card">
+          <div>
+            <div class="topic-card-top">
+              <span class="topic-num">05</span>
+              <span class="unit-badge">Unit 3 · Randomized DS</span>
+            </div>
+            <h3 class="topic-card-title">Skip Lists</h3>
+            <p class="topic-card-desc">
+              Probabilistic multi-level linked structure achieving expected O(log n) search, insertion, and deletion
+              without tree rotations.
+            </p>
+          </div>
+          <div class="topic-card-footer">
+            <span class="scope-tag">Theory + C++ Lab</span>
+            <a class="explore-link" href="topics/skip-lists.html">Explore Topic →</a>
+          </div>
+        </article>
+
+        <article class="topic-card">
+          <div>
+            <div class="topic-card-top">
+              <span class="topic-num">06</span>
+              <span class="unit-badge">Unit 3 · String Matching</span>
+            </div>
+            <h3 class="topic-card-title">Boyer-Moore Algorithm</h3>
+            <p class="topic-card-desc">
+              Right-to-left pattern matching powered by Bad-Character and Good-Suffix shift heuristics for sub-linear
+              average text scanning.
+            </p>
+          </div>
+          <div class="topic-card-footer">
+            <span class="scope-tag">Theory + C++ Lab</span>
+            <a class="explore-link" href="topics/boyer-moore.html">Explore Topic →</a>
+          </div>
+        </article>
+
+        <article class="topic-card">
+          <div>
+            <div class="topic-card-top">
+              <span class="topic-num">07</span>
+              <span class="unit-badge">Unit 4 · State-Space Search</span>
+            </div>
+            <h3 class="topic-card-title">Travelling Salesperson (B&amp;B)</h3>
+            <p class="topic-card-desc">
+              Exact shortest Hamiltonian cycle solver using reduced cost matrix lower bounds to prune unpromising
+              branches in the state-space tree.
+            </p>
+          </div>
+          <div class="topic-card-footer">
+            <span class="scope-tag">Theory + C++ Lab</span>
+            <a class="explore-link" href="topics/tsp.html">Explore Topic →</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      <strong>Rohan Chivate</strong> · Roll No: 239 · USN: 01fe25BCS149 · KLE Technological University
+    </p>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+
+</html>

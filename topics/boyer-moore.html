@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06. Boyer-Moore String Matching — DAA Portfolio (26ECSC202)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-bar" aria-label="Primary Navigation">
+      <a class="brand-link" href="../index.html">
+        <span class="brand-code">26ECSC202</span>
+        <span>DAA Portfolio</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="../about-me.html">About Me</a>
+        <a class="nav-link" href="../about-course.html">About Course</a>
+        <a class="nav-link" href="../theory.html">Theory</a>
+        <a class="nav-link" href="../lab.html">Lab</a>
+        <div class="nav-dropdown">
+          <button class="dropdown-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+            Topics <span aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-menu" role="menu">
+            <a class="dropdown-item" href="master-theorem.html" role="menuitem"><span class="dropdown-num">01</span> Master Theorem</a>
+            <a class="dropdown-item" href="strassen.html" role="menuitem"><span class="dropdown-num">02</span> Strassen's Matrix Multiplication</a>
+            <a class="dropdown-item" href="combinatorial.html" role="menuitem"><span class="dropdown-num">03</span> Combinatorial Generation</a>
+            <a class="dropdown-item" href="topological-sort.html" role="menuitem"><span class="dropdown-num">04</span> Topological Sorting</a>
+            <a class="dropdown-item" href="skip-lists.html" role="menuitem"><span class="dropdown-num">05</span> Skip Lists</a>
+            <a class="dropdown-item active" href="boyer-moore.html" role="menuitem"><span class="dropdown-num">06</span> Boyer-Moore String Matching</a>
+            <a class="dropdown-item" href="tsp.html" role="menuitem"><span class="dropdown-num">07</span> TSP (Branch &amp; Bound)</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="topic-pill-bar" aria-label="Topic Quick Links">
+      <div class="topic-pill-scroll">
+        <a class="topic-pill" href="master-theorem.html">01 · Master Theorem</a>
+        <a class="topic-pill" href="strassen.html">02 · Strassen's Matrix</a>
+        <a class="topic-pill" href="combinatorial.html">03 · Combinatorial Gen</a>
+        <a class="topic-pill" href="topological-sort.html">04 · Topological Sort</a>
+        <a class="topic-pill" href="skip-lists.html">05 · Skip Lists</a>
+        <a class="topic-pill active" href="boyer-moore.html">06 · Boyer-Moore</a>
+        <a class="topic-pill" href="tsp.html">07 · TSP (Branch &amp; Bound)</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-shell">
+    <main class="article-card">
+      <header class="article-header">
+        <div class="article-meta">
+          <span class="topic-num">Topic 06</span>
+          <span class="unit-badge">Unit 3 · String Matching</span>
+          <span class="scope-tag">Theory + C++ Lab</span>
+        </div>
+        <h1>Boyer-Moore String Matching</h1>
+        <p class="article-lead">
+          Fast exact substring search that compares characters right-to-left and leaps across large portions of text using the Bad-Character and Good-Suffix shift rules.
+        </p>
+        <div class="view-switcher" role="group" aria-label="Section View Switcher">
+          <button class="switch-btn active" type="button" data-view="all" aria-pressed="true">Show All</button>
+          <button class="switch-btn" type="button" data-view="theory" aria-pressed="false">Part A: Theory</button>
+          <button class="switch-btn" type="button" data-view="lab" aria-pressed="false">Part B: Lab</button>
+        </div>
+      </header>
+
+      <details class="toc-mobile">
+        <summary>On This Page</summary>
+        <ul>
+          <li><a href="#t-intro">A.1 Introduction</a></li>
+          <li><a href="#t-desc">A.2 Description</a></li>
+          <li><a href="#t-examples">A.3 Examples</a></li>
+          <li><a href="#t-algo">A.4 Algorithm</a></li>
+          <li><a href="#t-complexity">A.5 Time Complexity</a></li>
+          <li><a href="#t-apps">A.6 Applications</a></li>
+          <li><a href="#l-code">B.3 C++ Code</a></li>
+          <li><a href="#l-dry">B.4 Dry Run</a></li>
+          <li><a href="#l-io">B.6 Sample Output</a></li>
+          <li><a href="#l-perf">B.8 Performance</a></li>
+        </ul>
+      </details>
+
+      <!-- ======================== PART A: THEORY ======================== -->
+      <div id="part-a-theory">
+        <span class="part-banner">Part A · Theory</span>
+
+        <section id="t-intro">
+          <h2>1. Introduction</h2>
+          <p>
+            Unlike naive string matching—which checks every alignment left-to-right and shifts by only 1 on a mismatch—the <strong>Boyer-Moore algorithm</strong> (1977) aligns the pattern $P[0 \dots m-1]$ with text $T[s \dots s+m-1]$ and scans from <strong>right to left</strong> ($j = m-1$ down to $0$). On a mismatch, it skips up to $m$ characters at once, often achieving sub-linear $O(n/m)$ average time.
+          </p>
+        </section>
+
+        <section id="t-desc">
+          <h2>2. Description</h2>
+          <p>When a mismatch occurs at pattern index $j$ against text character $c = T[s+j]$, Boyer-Moore computes the maximum of two preprocessed shifts:</p>
+          <ul>
+            <li><strong>Bad-Character Heuristic:</strong> Shifts $P$ so the rightmost occurrence of $c$ in $P$ aligns with $T[s+j]$ (shift $= j - \text{badChar}[c]$). If $c$ does not appear in $P$, the pattern jumps completely past $s+j$.</li>
+            <li><strong>Good-Suffix Heuristic:</strong> Uses the matched suffix $P[j+1 \dots m-1]$ to shift $P$ to the next occurrence of that suffix (or a matching prefix) inside $P$.</li>
+          </ul>
+
+          <div class="svg-container">
+            <svg viewBox="0 0 640 165" width="620" height="160" role="img" aria-label="Boyer-Moore alignment and shift diagram for GCTAGC">
+              <rect x="0" y="0" width="640" height="165" rx="8" fill="#faf9f6" />
+              <text x="24" y="34" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="#1b4332">Text T:</text>
+              <text x="95" y="34" font-family="Fira Code, monospace" font-size="14" letter-spacing="4" fill="#1e293b">ATCGCTAGCTTAGCTAGC</text>
+
+              <text x="24" y="76" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="600" fill="#b45309">s = 0:</text>
+              <text x="95" y="76" font-family="Fira Code, monospace" font-size="14" letter-spacing="4" fill="#b45309">GCTAGC</text>
+              <text x="245" y="76" font-family="Plus Jakarta Sans, sans-serif" font-size="11" fill="#64748b">Mismatch at j=5 ('T' vs 'C') → shift +3</text>
+
+              <text x="24" y="122" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="#0f766e">s = 3:</text>
+              <text x="144" y="122" font-family="Fira Code, monospace" font-size="14" letter-spacing="4" fill="#0f766e">GCTAGC</text>
+              <rect x="140" y="104" width="96" height="26" rx="4" fill="none" stroke="#0f766e" stroke-width="1.5" />
+              <text x="260" y="122" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600" fill="#0f766e">Match at index 3!</text>
+            </svg>
+            <p class="svg-caption">Figure 6.1 — Right-to-left mismatch at <code>s = 0</code> jumps directly to <code>s = 3</code> for pattern <code>GCTAGC</code>.</p>
+          </div>
+        </section>
+
+        <section id="t-examples">
+          <h2>3. Examples</h2>
+          <h3>Example 1: DNA Motif <code>GCTAGC</code></h3>
+          <p>Bad-Character table for <code>GCTAGC</code>: <code>G:4, C:5, T:2, A:3</code> (all others <code>-1</code>). Searching <code>ATCGCTAGCTTAGCTAGCGCTAGC</code> finds exact matches at indices <code>3, 12, 18</code>.</p>
+
+          <h3>Example 2: Keyword <code>ALGORITHM</code></h3>
+          <p>In <code>DESIGN_AND_ANALYSIS_OF_ALGORITHMS</code>, mismatches on <code>_</code> or <code>S</code> (not in <code>ALGORITHM</code>) jump by up to 9 characters, locating <code>ALGORITHM</code> at index <code>23</code>.</p>
+
+          <h3>Example 3: Absent Pattern</h3>
+          <p>Searching <code>SYSTEMS</code> in <code>KLE_TECHNOLOGICAL_UNIVERSITY</code> returns no matches while skipping most characters.</p>
+        </section>
+
+        <section id="t-algo">
+          <h2>4. Algorithm</h2>
+          <ol>
+            <li>Preprocess <code>badChar[256]</code> (last index of each character in $P$, or $-1$).</li>
+            <li>Preprocess <code>goodSuffix[0..m]</code> using pattern borders.</li>
+            <li>Initialize alignment $s = 0$. While $s \le n - m$: scan $j$ from $m-1$ down to $0$ while $P[j] == T[s+j]$.</li>
+            <li>If $j &lt; 0$, record match $s$ and advance $s \mathrel{+}= \text{goodSuffix}[0]$.</li>
+            <li>Otherwise advance $s \mathrel{+}= \max(1, \max(j - \text{badChar}[T[s+j]], \text{goodSuffix}[j+1]))$.</li>
+          </ol>
+        </section>
+
+        <section id="t-complexity">
+          <h2>5. Time Complexity</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Case</th><th>Time Complexity</th><th>Space</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Best / Typical</td><td>$O(n / m)$ sub-linear</td><td>$O(\Sigma + m)$</td></tr>
+                <tr><td>Worst Case (with Good-Suffix)</td><td>$O(n + m)$</td><td>$O(\Sigma + m)$</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="t-apps">
+          <h2>6. Applications</h2>
+          <ul>
+            <li>Command-line search tools (<code>grep</code>, <code>ripgrep</code>) and text editors.</li>
+            <li>Bioinformatics DNA/protein motif scanning in large genomic sequences.</li>
+            <li>Intrusion detection systems scanning network payloads for signatures.</li>
+          </ul>
+        </section>
+
+        <section id="t-refs">
+          <h2>7. References</h2>
+          <ol>
+            <li>R. S. Boyer and J. S. Moore, "A Fast String Searching Algorithm," <em>CACM</em>, vol. 20, pp. 762–772, 1977.</li>
+            <li>T. H. Cormen et al., <em>Introduction to Algorithms</em>, MIT Press, Chapter 32.</li>
+          </ol>
+        </section>
+      </div>
+
+      <!-- ======================== PART B: LAB ======================== -->
+      <div id="part-b-lab">
+        <span class="part-banner">Part B · Lab Implementation</span>
+
+        <section id="l-intro">
+          <h2>1. Lab Introduction</h2>
+          <p>
+            This lab implements full Boyer-Moore (both Bad-Character and Good-Suffix tables) in C++11, validates it on DNA, keyword, and negative test cases, and benchmarks it against Brute Force up to $n = 1{,}000{,}000$ characters.
+          </p>
+        </section>
+
+        <section id="l-prob">
+          <h2>2. Problem Definition</h2>
+          <p>
+            Given a text $T$ of length $n$ and pattern $P$ of length $m$, report all starting indices where $P$ occurs in $T$ using Boyer-Moore and compare runtime against Brute Force.
+          </p>
+        </section>
+
+        <section id="l-code">
+          <h2>3. C++ Code</h2>
+          <div class="code-container">
+            <div class="code-header">
+              <span class="code-filename">cpp/boyer_moore.cpp</span>
+              <button class="copy-btn" type="button">Copy Code</button>
+            </div>
+            <pre><code>/**
+ * Topic 06: Boyer-Moore String Matching vs Brute Force
+ * Student: Rohan Chivate | Roll No: 239 | USN: 01fe25BCS149
+ * Course: Design and Analysis of Algorithms (26ECSC202)
+ */
+
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;string&gt;
+#include &lt;chrono&gt;
+#include &lt;iomanip&gt;
+#include &lt;algorithm&gt;
+#include &lt;cstdlib&gt;
+
+using namespace std;
+
+vector&lt;int&gt; buildBadChar(const string&amp; pat) {
+    vector&lt;int&gt; badChar(256, -1);
+    for (int i = 0; i &lt; (int)pat.size(); i++) {
+        badChar[(unsigned char)pat[i]] = i;
+    }
+    return badChar;
+}
+
+vector&lt;int&gt; buildGoodSuffix(const string&amp; pat) {
+    int m = pat.size();
+    vector&lt;int&gt; shift(m + 1, m);
+    vector&lt;int&gt; border(m + 1, 0);
+
+    int i = m, j = m + 1;
+    border[i] = j;
+    while (i &gt; 0) {
+        while (j &lt;= m &amp;&amp; pat[i - 1] != pat[j - 1]) {
+            if (shift[j] == m) shift[j] = j - i;
+            j = border[j];
+        }
+        i--; j--;
+        border[i] = j;
+    }
+    j = border[0];
+    for (i = 0; i &lt;= m; i++) {
+        if (shift[i] == m) shift[i] = j;
+        if (i == j) j = border[j];
+    }
+    return shift;
+}
+
+vector&lt;int&gt; boyerMooreSearch(const string&amp; text, const string&amp; pat) {
+    vector&lt;int&gt; matches;
+    int n = text.size(), m = pat.size();
+    if (m == 0 || m &gt; n) return matches;
+
+    vector&lt;int&gt; badChar = buildBadChar(pat);
+    vector&lt;int&gt; goodSuffix = buildGoodSuffix(pat);
+
+    int s = 0;
+    while (s &lt;= n - m) {
+        int j = m - 1;
+        while (j &gt;= 0 &amp;&amp; pat[j] == text[s + j]) {
+            j--;
+        }
+        if (j &lt; 0) {
+            matches.push_back(s);
+            s += goodSuffix[0];
+        } else {
+            int bcShift = j - badChar[(unsigned char)text[s + j]];
+            int gsShift = goodSuffix[j + 1];
+            s += max(1, max(bcShift, gsShift));
+        }
+    }
+    return matches;
+}</code></pre>
+          </div>
+        </section>
+
+        <section id="l-dry">
+          <h2>4. Dry Run / Execution Trace</h2>
+          <p>Searching <code>GCTAGC</code> ($m=6$) in <code>ATCGCTAGCTTAGCTAGCGCTAGC</code>:</p>
+          <ul>
+            <li><code>s = 0</code>: compares <code>P[5]='C'</code> with <code>T[5]='T'</code> → mismatch. <code>badChar['T']=2</code>, so shift $= 5 - 2 = 3$.</li>
+            <li><code>s = 3</code>: <code>P[5..0]</code> matches <code>T[8..3]</code> → match at <code>3</code>; Good-Suffix shifts by $6$ to <code>s = 9</code>.</li>
+            <li>Continues skipping mismatches until finding matches at <code>12</code> and <code>18</code>.</li>
+          </ul>
+        </section>
+
+        <section id="l-tests">
+          <h2>5. Test Cases</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Text</th><th>Pattern</th><th>Expected Indices</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>TC-01</td><td><code>ATCGCTAGCTTAGCTAGCGCTAGC</code></td><td><code>GCTAGC</code></td><td><code>3, 12, 18</code></td></tr>
+                <tr><td>TC-02</td><td><code>DESIGN_AND_ANALYSIS_OF_ALGORITHMS</code></td><td><code>ALGORITHM</code></td><td><code>23</code></td></tr>
+                <tr><td>TC-03</td><td><code>KLE_TECHNOLOGICAL_UNIVERSITY</code></td><td><code>SYSTEMS</code></td><td><code>None</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="l-io">
+          <h2>6. Sample Input &amp; Output</h2>
+          <div class="io-block">[Test 1] DNA Motif Search
+  Text   : ATCGCTAGCTTAGCTAGCGCTAGC
+  Pattern: GCTAGC
+  Indices: 3, 12, 18
+
+[Test 2] Keyword Search
+  Text   : DESIGN_AND_ANALYSIS_OF_ALGORITHMS
+  Pattern: ALGORITHM
+  Indices: 23
+
+[Test 3] Missing Pattern
+  Text   : KLE_TECHNOLOGICAL_UNIVERSITY
+  Pattern: SYSTEMS
+  Indices: None</div>
+        </section>
+
+        <section id="l-complex">
+          <h2>7. Time Complexity Analysis</h2>
+          <p>On a 26-letter alphabet with $m = 12$, most mismatches skip $6$ to $12$ characters, scanning far fewer characters than Brute Force.</p>
+        </section>
+
+        <section id="l-perf">
+          <h2>8. Performance Observation</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Text Length ($n$)</th><th>Boyer-Moore (ms)</th><th>Brute Force (ms)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>50,000</td><td>0.000</td><td>0.000</td></tr>
+                <tr><td>100,000</td><td>0.000</td><td>0.000</td></tr>
+                <tr><td>250,000</td><td>0.000</td><td>0.000</td></tr>
+                <tr><td>500,000</td><td>0.000</td><td>0.000</td></tr>
+                <tr><td>1,000,000</td><td>1.000</td><td>1.000</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart-container">
+            <canvas id="bmChart"></canvas>
+          </div>
+        </section>
+
+        <section id="l-comp">
+          <h2>9. Comparison</h2>
+          <p>
+            With <code>-O2</code> optimization on random 26-letter text, both algorithms finish in $\le 1\,\text{ms}$ even at $n = 1{,}000{,}000$ because Brute Force fails immediately on the first character $96\%$ of the time. On repetitive alphabets (e.g., DNA or binary strings) with longer patterns, Boyer-Moore's skip advantage becomes much more pronounced.
+          </p>
+        </section>
+
+        <section id="l-conc">
+          <h2>10. Brief Conclusion</h2>
+          <p>
+            Combining Bad-Character and Good-Suffix rules makes Boyer-Moore both fast in practice and linear $O(n+m)$ in the worst case.
+          </p>
+        </section>
+
+        <section id="l-refs">
+          <h2>11. References</h2>
+          <ol>
+            <li>R. S. Boyer and J. S. Moore, "A Fast String Searching Algorithm," <em>CACM</em>, 1977.</li>
+            <li>T. H. Cormen et al., <em>Introduction to Algorithms</em>, MIT Press, 2022.</li>
+          </ol>
+        </section>
+      </div>
+
+      <nav class="topic-pager" aria-label="Topic Navigation">
+        <a class="pager-link" href="skip-lists.html">
+          <span class="pager-dir">← Previous</span>
+          <span class="pager-title">05. Skip Lists</span>
+        </a>
+        <a class="pager-link next" href="tsp.html">
+          <span class="pager-dir">Next Topic →</span>
+          <span class="pager-title">07. TSP (Branch &amp; Bound)</span>
+        </a>
+      </nav>
+    </main>
+
+    <aside class="toc-sidebar" aria-label="On This Page">
+      <h2 class="toc-title">On This Page</h2>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="#t-intro">A.1 Introduction</a></li>
+        <li><a class="toc-link" href="#t-desc">A.2 Description</a></li>
+        <li><a class="toc-link" href="#t-examples">A.3 Examples</a></li>
+        <li><a class="toc-link" href="#t-algo">A.4 Algorithm</a></li>
+        <li><a class="toc-link" href="#t-complexity">A.5 Time Complexity</a></li>
+        <li><a class="toc-link" href="#l-code">B.3 C++ Code</a></li>
+        <li><a class="toc-link" href="#l-dry">B.4 Dry Run</a></li>
+        <li><a class="toc-link" href="#l-io">B.6 Sample Output</a></li>
+        <li><a class="toc-link" href="#l-perf">B.8 Performance</a></li>
+        <li><a class="toc-link" href="#l-comp">B.9 Comparison</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p>
+      <strong>Rohan Chivate</strong> · Roll No: 239 · USN: 01fe25BCS149 · KLE Technological University
+    </p>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    new Chart(document.getElementById("bmChart"), {
+      type: "bar",
+      data: {
+        labels: ["50k", "100k", "250k", "500k", "1M"],
+        datasets: [
+          {
+            label: "Boyer-Moore (ms)",
+            data: [0.0, 0.0, 0.0, 0.0, 1.0],
+            backgroundColor: "#1b4332"
+          },
+          {
+            label: "Brute Force (ms)",
+            data: [0.0, 0.0, 0.0, 0.0, 1.0],
+            backgroundColor: "#b45309"
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "top" } },
+        scales: {
+          x: { title: { display: true, text: "Text Length (characters)" }, grid: { color: "#e2e8f0" } },
+          y: { title: { display: true, text: "Runtime (ms)" }, beginAtZero: true, grid: { color: "#e2e8f0" } }
+        }
+      }
+    });
+  </script>
+  <script src="../js/main.js"></script>
+</body>
+</html>

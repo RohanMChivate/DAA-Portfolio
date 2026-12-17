@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04. Topological Sorting — DAA Portfolio (26ECSC202)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-bar" aria-label="Primary Navigation">
+      <a class="brand-link" href="../index.html">
+        <span class="brand-code">26ECSC202</span>
+        <span>DAA Portfolio</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="../about-me.html">About Me</a>
+        <a class="nav-link" href="../about-course.html">About Course</a>
+        <a class="nav-link" href="../theory.html">Theory</a>
+        <a class="nav-link" href="../lab.html">Lab</a>
+        <div class="nav-dropdown">
+          <button class="dropdown-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+            Topics <span aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-menu" role="menu">
+            <a class="dropdown-item" href="master-theorem.html" role="menuitem"><span class="dropdown-num">01</span> Master Theorem</a>
+            <a class="dropdown-item" href="strassen.html" role="menuitem"><span class="dropdown-num">02</span> Strassen's Matrix Multiplication</a>
+            <a class="dropdown-item" href="combinatorial.html" role="menuitem"><span class="dropdown-num">03</span> Combinatorial Generation</a>
+            <a class="dropdown-item active" href="topological-sort.html" role="menuitem"><span class="dropdown-num">04</span> Topological Sorting</a>
+            <a class="dropdown-item" href="skip-lists.html" role="menuitem"><span class="dropdown-num">05</span> Skip Lists</a>
+            <a class="dropdown-item" href="boyer-moore.html" role="menuitem"><span class="dropdown-num">06</span> Boyer-Moore String Matching</a>
+            <a class="dropdown-item" href="tsp.html" role="menuitem"><span class="dropdown-num">07</span> TSP (Branch &amp; Bound)</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="topic-pill-bar" aria-label="Topic Quick Links">
+      <div class="topic-pill-scroll">
+        <a class="topic-pill" href="master-theorem.html">01 · Master Theorem</a>
+        <a class="topic-pill" href="strassen.html">02 · Strassen's Matrix</a>
+        <a class="topic-pill" href="combinatorial.html">03 · Combinatorial Gen</a>
+        <a class="topic-pill active" href="topological-sort.html">04 · Topological Sort</a>
+        <a class="topic-pill" href="skip-lists.html">05 · Skip Lists</a>
+        <a class="topic-pill" href="boyer-moore.html">06 · Boyer-Moore</a>
+        <a class="topic-pill" href="tsp.html">07 · TSP (Branch &amp; Bound)</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-shell">
+    <main class="article-card">
+      <header class="article-header">
+        <div class="article-meta">
+          <span class="topic-num">Topic 04</span>
+          <span class="unit-badge">Unit 2 · Graph Algorithms</span>
+          <span class="scope-tag">Theory + C++ Lab</span>
+        </div>
+        <h1>Topological Sorting</h1>
+        <p class="article-lead">
+          Computing a linear ordering of vertices in a Directed Acyclic Graph (DAG) such that every directed dependency $u \to v$ places $u$ before $v$, using DFS finish times and Kahn's in-degree queue.
+        </p>
+        <div class="view-switcher" role="group" aria-label="Section View Switcher">
+          <button class="switch-btn active" type="button" data-view="all" aria-pressed="true">Show All</button>
+          <button class="switch-btn" type="button" data-view="theory" aria-pressed="false">Part A: Theory</button>
+          <button class="switch-btn" type="button" data-view="lab" aria-pressed="false">Part B: Lab</button>
+        </div>
+      </header>
+
+      <details class="toc-mobile">
+        <summary>On This Page</summary>
+        <ul>
+          <li><a href="#t-intro">A.1 Introduction</a></li>
+          <li><a href="#t-desc">A.2 Description</a></li>
+          <li><a href="#t-examples">A.3 Examples</a></li>
+          <li><a href="#t-algo">A.4 Algorithm</a></li>
+          <li><a href="#t-complexity">A.5 Time Complexity</a></li>
+          <li><a href="#t-apps">A.6 Applications</a></li>
+          <li><a href="#l-code">B.3 C++ Code</a></li>
+          <li><a href="#l-dry">B.4 Dry Run</a></li>
+          <li><a href="#l-io">B.6 Sample Output</a></li>
+          <li><a href="#l-perf">B.8 Performance</a></li>
+        </ul>
+      </details>
+
+      <!-- ======================== PART A: THEORY ======================== -->
+      <div id="part-a-theory">
+        <span class="part-banner">Part A · Theory</span>
+
+        <section id="t-intro">
+          <h2>1. Introduction</h2>
+          <p>
+            In software builds, course prerequisites, and task schedulers, certain steps must finish before others can start. Modeling tasks as vertices and prerequisites as directed edges produces a directed graph. A valid execution schedule exists if and only if the graph is a <strong>Directed Acyclic Graph (DAG)</strong>.
+          </p>
+        </section>
+
+        <section id="t-desc">
+          <h2>2. Description</h2>
+          <p>
+            Two classic $O(V + E)$ algorithms produce a topological ordering:
+          </p>
+          <ul>
+            <li><strong>DFS Finish-Time Reversal:</strong> Run Depth-First Search. When all outgoing neighbors of vertex $u$ finish, push $u$ onto a stack. Popping the stack yields a valid topological order. Using a 3-color state (unvisited, visiting, visited) detects back-edges (cycles).</li>
+            <li><strong>Kahn's In-Degree BFS:</strong> Maintain the in-degree of every vertex. Repeatedly dequeue a vertex with in-degree $0$, append it to the output, and decrement the in-degrees of its neighbors.</li>
+          </ul>
+
+          <div class="svg-container">
+            <svg viewBox="0 0 650 210" width="630" height="205" role="img" aria-label="Software build pipeline DAG with nodes A through F">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+                </marker>
+              </defs>
+              <rect x="0" y="0" width="650" height="210" rx="8" fill="#faf9f6" />
+              <!-- Edges -->
+              <line x1="115" y1="60" x2="225" y2="60" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+              <line x1="110" y1="74" x2="230" y2="142" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+              <line x1="115" y1="150" x2="225" y2="150" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+              <line x1="305" y1="65" x2="405" y2="95" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+              <line x1="305" y1="145" x2="405" y2="112" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+              <line x1="305" y1="154" x2="535" y2="154" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+              <line x1="485" y1="104" x2="540" y2="140" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" />
+
+              <!-- Nodes -->
+              <rect x="35" y="42" width="80" height="36" rx="6" fill="#1b4332" />
+              <text x="75" y="65" text-anchor="middle" font-family="Fira Code, monospace" font-size="12" fill="#fff">A: Lexer</text>
+
+              <rect x="35" y="132" width="80" height="36" rx="6" fill="#1b4332" />
+              <text x="75" y="155" text-anchor="middle" font-family="Fira Code, monospace" font-size="12" fill="#fff">B: Config</text>
+
+              <rect x="230" y="42" width="80" height="36" rx="6" fill="#0f766e" />
+              <text x="270" y="65" text-anchor="middle" font-family="Fira Code, monospace" font-size="12" fill="#fff">C: Parser</text>
+
+              <rect x="230" y="132" width="80" height="36" rx="6" fill="#0f766e" />
+              <text x="270" y="155" text-anchor="middle" font-family="Fira Code, monospace" font-size="12" fill="#fff">D: TypeChk</text>
+
+              <rect x="410" y="86" width="80" height="36" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" />
+              <text x="450" y="109" text-anchor="middle" font-family="Fira Code, monospace" font-size="12" fill="#92400e">E: CodeGen</text>
+
+              <rect x="540" y="132" width="80" height="36" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" />
+              <text x="580" y="155" text-anchor="middle" font-family="Fira Code, monospace" font-size="12" fill="#92400e">F: Linker</text>
+            </svg>
+            <p class="svg-caption">Figure 4.1 — Software build pipeline DAG with 6 stages (A through F) and 7 dependency edges.</p>
+          </div>
+        </section>
+
+        <section id="t-examples">
+          <h2>3. Examples</h2>
+          <h3>Example 1: Compiler Build Pipeline (Figure 4.1)</h3>
+          <p>Edges: $A \to C, A \to D, B \to D, C \to E, D \to E, D \to F, E \to F$. Valid topological orders include <code>A, B, C, D, E, F</code> (Kahn) and <code>B, A, D, C, E, F</code> (DFS).</p>
+
+          <h3>Example 2: Cyclic Dependency</h3>
+          <p>For $0 \to 1 \to 2 \to 0$, every vertex has in-degree $1$, and DFS encounters a back-edge to a gray (visiting) vertex, proving no topological order exists.</p>
+
+          <h3>Example 3: Disconnected Components</h3>
+          <p>A graph with two independent chains $T_0 \to T_1$ and $T_2 \to T_3 \to T_4$ is still a valid DAG; an outer loop over all vertices ensures every component is ordered.</p>
+        </section>
+
+        <section id="t-algo">
+          <h2>4. Algorithm</h2>
+          <ol>
+            <li>Initialize <code>state[0..V-1] = 0</code> (unvisited) and an empty stack <code>order</code>.</li>
+            <li>For each vertex $u$, if <code>state[u] == 0</code>, call <code>dfsVisit(u)</code>.</li>
+            <li>Inside <code>dfsVisit(u)</code>: mark <code>state[u] = 1</code>; for each neighbor $v$, if <code>state[v] == 1</code> return cycle error; if <code>state[v] == 0</code> recurse on $v$.</li>
+            <li>Set <code>state[u] = 2</code> and push $u$ onto <code>order</code>.</li>
+            <li>Pop all elements from <code>order</code> to obtain the topological sort.</li>
+          </ol>
+        </section>
+
+        <section id="t-complexity">
+          <h2>5. Time Complexity</h2>
+          <p>
+            Both DFS finish-order and Kahn's algorithm visit each vertex once and inspect each directed edge once using adjacency lists, giving $\Theta(V + E)$ time and $\Theta(V)$ auxiliary space.
+          </p>
+        </section>
+
+        <section id="t-apps">
+          <h2>6. Applications</h2>
+          <ul>
+            <li>Build systems (Make, Bazel, Gradle) and package managers resolving dependency trees.</li>
+            <li>Spreadsheet cell recalculation order and compiler instruction scheduling.</li>
+            <li>Shortest/longest path computation in DAGs in linear $O(V + E)$ time.</li>
+          </ul>
+        </section>
+
+        <section id="t-refs">
+          <h2>7. References</h2>
+          <ol>
+            <li>T. H. Cormen et al., <em>Introduction to Algorithms</em>, 4th ed., MIT Press, Section 20.4.</li>
+            <li>A. B. Kahn, "Topological Sorting of Large Networks," <em>Communications of the ACM</em>, 1962.</li>
+          </ol>
+        </section>
+      </div>
+
+      <!-- ======================== PART B: LAB ======================== -->
+      <div id="part-b-lab">
+        <span class="part-banner">Part B · Lab Implementation</span>
+
+        <section id="l-intro">
+          <h2>1. Lab Introduction</h2>
+          <p>
+            This lab implements both DFS-based Topological Sort (with 3-color cycle detection) and Kahn's in-degree BFS algorithm in C++11, verifies them on a 6-node build DAG, a cyclic graph, and a disconnected DAG, and benchmarks both up to $V = 50{,}000$ vertices.
+          </p>
+        </section>
+
+        <section id="l-prob">
+          <h2>2. Problem Definition</h2>
+          <p>
+            Given a directed graph $G = (V, E)$, output a valid topological ordering if $G$ is a DAG, or report a cycle otherwise, and compare DFS vs. Kahn's runtime on sparse random DAGs.
+          </p>
+        </section>
+
+        <section id="l-code">
+          <h2>3. C++ Code</h2>
+          <div class="code-container">
+            <div class="code-header">
+              <span class="code-filename">cpp/topological_sort.cpp</span>
+              <button class="copy-btn" type="button">Copy Code</button>
+            </div>
+            <pre><code>/**
+ * Topic 04: Topological Sorting (DFS Finish-Order vs Kahn's In-Degree BFS)
+ * Student: Rohan Chivate | Roll No: 239 | USN: 01fe25BCS149
+ * Course: Design and Analysis of Algorithms (26ECSC202)
+ */
+
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;queue&gt;
+#include &lt;stack&gt;
+#include &lt;chrono&gt;
+#include &lt;iomanip&gt;
+#include &lt;cstdlib&gt;
+
+using namespace std;
+
+bool dfsVisit(int u, const vector&lt;vector&lt;int&gt; &gt;&amp; adj, vector&lt;int&gt;&amp; state, stack&lt;int&gt;&amp; order) {
+    state[u] = 1;
+    for (size_t i = 0; i &lt; adj[u].size(); i++) {
+        int v = adj[u][i];
+        if (state[v] == 1) return false; // Cycle detected
+        if (state[v] == 0) {
+            if (!dfsVisit(v, adj, state, order)) return false;
+        }
+    }
+    state[u] = 2;
+    order.push(u);
+    return true;
+}
+
+vector&lt;int&gt; topoSortDFS(int n, const vector&lt;vector&lt;int&gt; &gt;&amp; adj, bool&amp; isDAG) {
+    vector&lt;int&gt; state(n, 0);
+    stack&lt;int&gt; order;
+    isDAG = true;
+    for (int i = 0; i &lt; n; i++) {
+        if (state[i] == 0) {
+            if (!dfsVisit(i, adj, state, order)) {
+                isDAG = false;
+                return vector&lt;int&gt;();
+            }
+        }
+    }
+    vector&lt;int&gt; result;
+    while (!order.empty()) {
+        result.push_back(order.top());
+        order.pop();
+    }
+    return result;
+}
+
+vector&lt;int&gt; topoSortKahn(int n, const vector&lt;vector&lt;int&gt; &gt;&amp; adj, bool&amp; isDAG) {
+    vector&lt;int&gt; indeg(n, 0);
+    for (int u = 0; u &lt; n; u++) {
+        for (size_t i = 0; i &lt; adj[u].size(); i++) {
+            indeg[adj[u][i]]++;
+        }
+    }
+    queue&lt;int&gt; q;
+    for (int i = 0; i &lt; n; i++) {
+        if (indeg[i] == 0) q.push(i);
+    }
+    vector&lt;int&gt; result;
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        result.push_back(u);
+        for (size_t i = 0; i &lt; adj[u].size(); i++) {
+            int v = adj[u][i];
+            if (--indeg[v] == 0) q.push(v);
+        }
+    }
+    isDAG = ((int)result.size() == n);
+    return result;
+}</code></pre>
+          </div>
+        </section>
+
+        <section id="l-dry">
+          <h2>4. Dry Run / Execution Trace</h2>
+          <p>Tracing Kahn's algorithm on the 6-node build DAG:</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Step</th><th>Queue (in-degree 0)</th><th>Popped</th><th>Updated In-Degrees</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Init</td><td><code>[A, B]</code></td><td>—</td><td><code>C:1, D:2, E:2, F:2</code></td></tr>
+                <tr><td>1</td><td><code>[B, C]</code></td><td><code>A</code></td><td><code>C:0, D:1</code></td></tr>
+                <tr><td>2</td><td><code>[C, D]</code></td><td><code>B</code></td><td><code>D:0</code></td></tr>
+                <tr><td>3</td><td><code>[D]</code></td><td><code>C</code></td><td><code>E:1</code></td></tr>
+                <tr><td>4</td><td><code>[E]</code></td><td><code>D</code></td><td><code>E:0, F:1</code></td></tr>
+                <tr><td>5–6</td><td><code>[F] → []</code></td><td><code>E, F</code></td><td><code>F:0</code> → Done</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="l-tests">
+          <h2>5. Test Cases</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Graph</th><th>Expected Result</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>TC-01</td><td>6-node Build Pipeline DAG</td><td>Valid linear orderings from both DFS and Kahn</td></tr>
+                <tr><td>TC-02</td><td>3-node cycle ($0 \to 1 \to 2 \to 0$)</td><td><code>isDAG = false</code> (Cycle detected)</td></tr>
+                <tr><td>TC-03</td><td>Disconnected 5-task DAG</td><td>All 5 vertices ordered across components</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="l-io">
+          <h2>6. Sample Input &amp; Output</h2>
+          <div class="io-block">[Test 1] 6-Node Build Pipeline DAG
+  DFS Order  : B(Config) -&gt; A(Lexer) -&gt; D(TypeChk) -&gt; C(Parser) -&gt; E(CodeGen) -&gt; F(Linker)
+  Kahn Order : A(Lexer) -&gt; B(Config) -&gt; C(Parser) -&gt; D(TypeChk) -&gt; E(CodeGen) -&gt; F(Linker)
+
+[Test 2] 3-Node Cyclic Dependency Check
+  Valid DAG? : NO (Cycle detected)
+
+[Test 3] Disconnected 5-Task DAG
+  DFS Order  : T2 -&gt; T3 -&gt; T4 -&gt; T0 -&gt; T1</div>
+        </section>
+
+        <section id="l-complex">
+          <h2>7. Time Complexity Analysis</h2>
+          <p>Both algorithms run in $\Theta(V + E)$ worst-case time, scaling linearly with graph size.</p>
+        </section>
+
+        <section id="l-perf">
+          <h2>8. Performance Observation</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Vertices ($V$)</th><th>Edges ($E$)</th><th>DFS (ms)</th><th>Kahn BFS (ms)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1,000</td><td>3,996</td><td>0.000</td><td>0.000</td></tr>
+                <tr><td>5,000</td><td>19,996</td><td>0.000</td><td>0.000</td></tr>
+                <tr><td>10,000</td><td>39,996</td><td>1.207</td><td>0.000</td></tr>
+                <tr><td>25,000</td><td>99,996</td><td>0.998</td><td>1.001</td></tr>
+                <tr><td>50,000</td><td>199,996</td><td>2.007</td><td>2.994</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart-container">
+            <canvas id="topoChart"></canvas>
+          </div>
+        </section>
+
+        <section id="l-comp">
+          <h2>9. Comparison</h2>
+          <p>
+            DFS and Kahn's algorithm perform nearly identically at $V = 50{,}000$ ($2.0\,\text{ms}$ vs. $3.0\,\text{ms}$). Kahn's algorithm is iterative (avoiding stack overflow on deep graphs) and naturally supports lexicographically smallest ordering using a min-heap, while DFS is slightly more compact to write recursively.
+          </p>
+        </section>
+
+        <section id="l-conc">
+          <h2>10. Brief Conclusion</h2>
+          <p>
+            Both DFS finish-time reversal and Kahn's algorithm solve DAG dependency ordering in linear $O(V + E)$ time with built-in cycle detection.
+          </p>
+        </section>
+
+        <section id="l-refs">
+          <h2>11. References</h2>
+          <ol>
+            <li>T. H. Cormen et al., <em>Introduction to Algorithms</em>, MIT Press, 2022.</li>
+            <li>A. B. Kahn, "Topological Sorting of Large Networks," <em>CACM</em>, 1962.</li>
+          </ol>
+        </section>
+      </div>
+
+      <nav class="topic-pager" aria-label="Topic Navigation">
+        <a class="pager-link" href="combinatorial.html">
+          <span class="pager-dir">← Previous</span>
+          <span class="pager-title">03. Combinatorial Generation</span>
+        </a>
+        <a class="pager-link next" href="skip-lists.html">
+          <span class="pager-dir">Next Topic →</span>
+          <span class="pager-title">05. Skip Lists</span>
+        </a>
+      </nav>
+    </main>
+
+    <aside class="toc-sidebar" aria-label="On This Page">
+      <h2 class="toc-title">On This Page</h2>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="#t-intro">A.1 Introduction</a></li>
+        <li><a class="toc-link" href="#t-desc">A.2 Description</a></li>
+        <li><a class="toc-link" href="#t-examples">A.3 Examples</a></li>
+        <li><a class="toc-link" href="#t-algo">A.4 Algorithm</a></li>
+        <li><a class="toc-link" href="#t-complexity">A.5 Time Complexity</a></li>
+        <li><a class="toc-link" href="#l-code">B.3 C++ Code</a></li>
+        <li><a class="toc-link" href="#l-dry">B.4 Dry Run</a></li>
+        <li><a class="toc-link" href="#l-io">B.6 Sample Output</a></li>
+        <li><a class="toc-link" href="#l-perf">B.8 Performance</a></li>
+        <li><a class="toc-link" href="#l-comp">B.9 Comparison</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p>
+      <strong>Rohan Chivate</strong> · Roll No: 239 · USN: 01fe25BCS149 · KLE Technological University
+    </p>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    new Chart(document.getElementById("topoChart"), {
+      type: "line",
+      data: {
+        labels: ["1k", "5k", "10k", "25k", "50k"],
+        datasets: [
+          {
+            label: "DFS Topological Sort (ms)",
+            data: [0.0, 0.0, 1.207, 0.998, 2.007],
+            borderColor: "#1b4332",
+            backgroundColor: "rgba(27, 67, 50, 0.12)",
+            borderWidth: 2.5,
+            tension: 0.25
+          },
+          {
+            label: "Kahn's BFS (ms)",
+            data: [0.0, 0.0, 0.0, 1.001, 2.994],
+            borderColor: "#0f766e",
+            backgroundColor: "rgba(15, 118, 110, 0.12)",
+            borderWidth: 2.5,
+            tension: 0.25
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "top" } },
+        scales: {
+          x: { title: { display: true, text: "Vertices (V)" }, grid: { color: "#e2e8f0" } },
+          y: { title: { display: true, text: "Runtime (ms)" }, grid: { color: "#e2e8f0" } }
+        }
+      }
+    });
+  </script>
+  <script src="../js/main.js"></script>
+</body>
+</html>

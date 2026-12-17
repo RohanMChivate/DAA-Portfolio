@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Me — DAA Portfolio (26ECSC202)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-bar" aria-label="Primary Navigation">
+      <a class="brand-link" href="index.html">
+        <span class="brand-code">26ECSC202</span>
+        <span>DAA Portfolio</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link active" href="about-me.html">About Me</a>
+        <a class="nav-link" href="about-course.html">About Course</a>
+        <a class="nav-link" href="theory.html">Theory</a>
+        <a class="nav-link" href="lab.html">Lab</a>
+        <div class="nav-dropdown">
+          <button class="dropdown-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+            Topics <span aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-menu" role="menu">
+            <a class="dropdown-item" href="topics/master-theorem.html" role="menuitem"><span class="dropdown-num">01</span> Master Theorem</a>
+            <a class="dropdown-item" href="topics/strassen.html" role="menuitem"><span class="dropdown-num">02</span> Strassen's Matrix Multiplication</a>
+            <a class="dropdown-item" href="topics/combinatorial.html" role="menuitem"><span class="dropdown-num">03</span> Combinatorial Generation</a>
+            <a class="dropdown-item" href="topics/topological-sort.html" role="menuitem"><span class="dropdown-num">04</span> Topological Sorting</a>
+            <a class="dropdown-item" href="topics/skip-lists.html" role="menuitem"><span class="dropdown-num">05</span> Skip Lists</a>
+            <a class="dropdown-item" href="topics/boyer-moore.html" role="menuitem"><span class="dropdown-num">06</span> Boyer-Moore String Matching</a>
+            <a class="dropdown-item" href="topics/tsp.html" role="menuitem"><span class="dropdown-num">07</span> TSP (Branch &amp; Bound)</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="topic-pill-bar" aria-label="Topic Quick Links">
+      <div class="topic-pill-scroll">
+        <a class="topic-pill" href="topics/master-theorem.html">01 · Master Theorem</a>
+        <a class="topic-pill" href="topics/strassen.html">02 · Strassen's Matrix</a>
+        <a class="topic-pill" href="topics/combinatorial.html">03 · Combinatorial Gen</a>
+        <a class="topic-pill" href="topics/topological-sort.html">04 · Topological Sort</a>
+        <a class="topic-pill" href="topics/skip-lists.html">05 · Skip Lists</a>
+        <a class="topic-pill" href="topics/boyer-moore.html">06 · Boyer-Moore</a>
+        <a class="topic-pill" href="topics/tsp.html">07 · TSP (Branch &amp; Bound)</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="max-width: 920px;">
+    <article class="article-card">
+      <header class="article-header">
+        <div class="article-meta">
+          <span class="topic-num">Student Profile</span>
+          <span class="unit-badge">Semester III · 2nd Year Engineering</span>
+        </div>
+        <h1>About Me</h1>
+        <p class="article-lead">
+          I am <strong>Rohan Chivate</strong>, a 2nd-year Engineering student at KLE Technological University, focused on building a clear, practical foundation in algorithm design, asymptotic analysis, and C++ problem solving.
+        </p>
+      </header>
+
+      <section>
+        <h2>Academic Details</h2>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr>
+                <th>Full Name</th>
+                <td>Rohan Chivate</td>
+              </tr>
+              <tr>
+                <th>Roll Number</th>
+                <td><code>239</code></td>
+              </tr>
+              <tr>
+                <th>USN</th>
+                <td><code>01fe25BCS149</code></td>
+              </tr>
+              <tr>
+                <th>Institution</th>
+                <td>KLE Technological University</td>
+              </tr>
+              <tr>
+                <th>Semester &amp; Year</th>
+                <td>Semester III (2nd Year Engineering)</td>
+              </tr>
+              <tr>
+                <th>Course</th>
+                <td>Design and Analysis of Algorithms (<code>26ECSC202</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>Learning Approach in This Portfolio</h2>
+        <p>
+          Rather than treating algorithms purely as formulas on paper, I structured each module in this portfolio to connect mathematical analysis with working C++11 code and real empirical measurements:
+        </p>
+        <ul>
+          <li><strong>Conceptual Clarity:</strong> Breaking down recurrences, graph invariants, and pruning bounds with step-by-step worked examples and diagrams.</li>
+          <li><strong>Hands-On C++ Implementation:</strong> Writing clean, readable C++11 programs without black-box shortcuts, verified across edge cases.</li>
+          <li><strong>Empirical Benchmarking:</strong> Measuring actual wall-clock runtimes with <code>std::chrono</code> and comparing theoretical complexity against observed scaling.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Technical Focus Areas</h2>
+        <div class="callout">
+          <div class="callout-title">Core Interests &amp; Toolset</div>
+          <p>
+            C++11, Data Structures &amp; Algorithms, Asymptotic Complexity Analysis, Graph Algorithms, String Processing, and clean technical documentation with HTML5, CSS3, KaTeX, and Chart.js.
+          </p>
+        </div>
+      </section>
+
+      <nav class="topic-pager" aria-label="Page Navigation">
+        <a class="pager-link" href="index.html">
+          <span class="pager-dir">← Back</span>
+          <span class="pager-title">Portfolio Home</span>
+        </a>
+        <a class="pager-link next" href="about-course.html">
+          <span class="pager-dir">Next Page →</span>
+          <span class="pager-title">About Course</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      <strong>Rohan Chivate</strong> · Roll No: 239 · USN: 01fe25BCS149 · KLE Technological University
+    </p>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01. Master Theorem — DAA Portfolio (26ECSC202)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-bar" aria-label="Primary Navigation">
+      <a class="brand-link" href="../index.html">
+        <span class="brand-code">26ECSC202</span>
+        <span>DAA Portfolio</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="../about-me.html">About Me</a>
+        <a class="nav-link" href="../about-course.html">About Course</a>
+        <a class="nav-link active" href="../theory.html">Theory</a>
+        <a class="nav-link" href="../lab.html">Lab</a>
+        <div class="nav-dropdown">
+          <button class="dropdown-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+            Topics <span aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-menu" role="menu">
+            <a class="dropdown-item active" href="master-theorem.html" role="menuitem"><span class="dropdown-num">01</span> Master Theorem</a>
+            <a class="dropdown-item" href="strassen.html" role="menuitem"><span class="dropdown-num">02</span> Strassen's Matrix Multiplication</a>
+            <a class="dropdown-item" href="combinatorial.html" role="menuitem"><span class="dropdown-num">03</span> Combinatorial Generation</a>
+            <a class="dropdown-item" href="topological-sort.html" role="menuitem"><span class="dropdown-num">04</span> Topological Sorting</a>
+            <a class="dropdown-item" href="skip-lists.html" role="menuitem"><span class="dropdown-num">05</span> Skip Lists</a>
+            <a class="dropdown-item" href="boyer-moore.html" role="menuitem"><span class="dropdown-num">06</span> Boyer-Moore String Matching</a>
+            <a class="dropdown-item" href="tsp.html" role="menuitem"><span class="dropdown-num">07</span> TSP (Branch &amp; Bound)</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="topic-pill-bar" aria-label="Topic Quick Links">
+      <div class="topic-pill-scroll">
+        <a class="topic-pill active" href="master-theorem.html">01 · Master Theorem</a>
+        <a class="topic-pill" href="strassen.html">02 · Strassen's Matrix</a>
+        <a class="topic-pill" href="combinatorial.html">03 · Combinatorial Gen</a>
+        <a class="topic-pill" href="topological-sort.html">04 · Topological Sort</a>
+        <a class="topic-pill" href="skip-lists.html">05 · Skip Lists</a>
+        <a class="topic-pill" href="boyer-moore.html">06 · Boyer-Moore</a>
+        <a class="topic-pill" href="tsp.html">07 · TSP (Branch &amp; Bound)</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-shell">
+    <main class="article-card">
+      <header class="article-header">
+        <div class="article-meta">
+          <span class="topic-num">Topic 01</span>
+          <span class="unit-badge">Unit 1 · Foundations</span>
+          <span class="scope-tag">Theory Only</span>
+        </div>
+        <h1>Master Theorem for Divide-and-Conquer Recurrences</h1>
+        <p class="article-lead">
+          A direct asymptotic method for solving recurrences of the form $T(n) = aT(n/b) + f(n)$ by comparing the cost of recursive branching against the cost of dividing and combining work at each level.
+        </p>
+      </header>
+
+      <details class="toc-mobile">
+        <summary>On This Page</summary>
+        <ul>
+          <li><a href="#t-intro">1. Introduction</a></li>
+          <li><a href="#t-desc">2. Description</a></li>
+          <li><a href="#t-examples">3. Worked Examples</a></li>
+          <li><a href="#t-algo">4. Decision Algorithm</a></li>
+          <li><a href="#t-complexity">5. Time Complexity &amp; Cases</a></li>
+          <li><a href="#t-apps">6. Applications</a></li>
+          <li><a href="#t-refs">7. References</a></li>
+        </ul>
+      </details>
+
+      <section id="t-intro">
+        <h2>1. Introduction</h2>
+        <p>
+          When analyzing divide-and-conquer algorithms—such as Merge Sort, Binary Search, or Strassen's Matrix Multiplication—we naturally end up with a recurrence relation rather than a simple loop count. Solving each recurrence from scratch by expanding a recursion tree or guessing and proving via mathematical induction can be repetitive.
+        </p>
+        <p>
+          The <strong>Master Theorem</strong> provides a reliable shortcut for recurrences that split a problem of size $n$ into $a$ equally sized subproblems of size $n/b$, spending $f(n)$ work outside the recursive calls. Instead of expanding the tree every time, we compare two competing growth rates: the number of leaves $n^{\log_b a}$ and the non-recursive work $f(n)$.
+        </p>
+      </section>
+
+      <section id="t-desc">
+        <h2>2. Description</h2>
+        <p>
+          Consider a recurrence of the standard form:
+        </p>
+        <div class="math-block">
+          $$T(n) = a\,T\!\left(\frac{n}{b}\right) + f(n)$$
+        </div>
+        <p>
+          Here $a \ge 1$ is the number of recursive subproblems generated at each call, $b &gt; 1$ is the factor by which the input size shrinks, and $f(n)$ is an asymptotically positive function representing the cost of partitioning the input and merging subproblem results.
+        </p>
+
+        <div class="callout">
+          <div class="callout-title">Core Intuition: Leaves vs. Root</div>
+          <p>
+            A recursion tree of height $\log_b n$ has $a^{\log_b n} = n^{\log_b a}$ leaves. The Master Theorem checks which part of the tree dominates the total runtime:
+          </p>
+          <ul>
+            <li><strong>Case 1 (Leaves dominate):</strong> $f(n)$ grows polynomially slower than $n^{\log_b a}$, so total work is $\Theta(n^{\log_b a})$.</li>
+            <li><strong>Case 2 (Balanced across levels):</strong> $f(n)$ matches $n^{\log_b a}$ (possibly up to a $\log^k n$ factor), so every level contributes roughly equally, adding a $\log n$ factor.</li>
+            <li><strong>Case 3 (Root dominates):</strong> $f(n)$ grows polynomially faster than $n^{\log_b a}$ and satisfies the regularity condition, so total work is $\Theta(f(n))$.</li>
+          </ul>
+        </div>
+
+        <div class="svg-container">
+          <svg viewBox="0 0 680 280" width="660" height="270" role="img" aria-label="Recursion tree for T(n) = 4T(n/2) + n^2">
+            <rect x="0" y="0" width="680" height="280" rx="8" fill="#faf9f6" />
+            <!-- Level 0 -->
+            <rect x="275" y="18" width="130" height="34" rx="6" fill="#1b4332" />
+            <text x="340" y="40" text-anchor="middle" fill="#ffffff" font-family="Fira Code, monospace" font-size="13">f(n) = n²</text>
+            <text x="585" y="39" text-anchor="middle" fill="#475569" font-family="Fira Code, monospace" font-size="12">Level 0: n²</text>
+
+            <!-- Edges Level 0 -> 1 -->
+            <line x1="310" y1="52" x2="115" y2="95" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="330" y1="52" x2="265" y2="95" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="350" y1="52" x2="415" y2="95" stroke="#94a3b8" stroke-width="1.5" />
+            <line x1="370" y1="52" x2="565" y2="95" stroke="#94a3b8" stroke-width="1.5" />
+
+            <!-- Level 1 -->
+            <rect x="65" y="95" width="100" height="32" rx="6" fill="#0f766e" />
+            <text x="115" y="116" text-anchor="middle" fill="#ffffff" font-family="Fira Code, monospace" font-size="12">(n/2)²</text>
+
+            <rect x="215" y="95" width="100" height="32" rx="6" fill="#0f766e" />
+            <text x="265" y="116" text-anchor="middle" fill="#ffffff" font-family="Fira Code, monospace" font-size="12">(n/2)²</text>
+
+            <rect x="365" y="95" width="100" height="32" rx="6" fill="#0f766e" />
+            <text x="415" y="116" text-anchor="middle" fill="#ffffff" font-family="Fira Code, monospace" font-size="12">(n/2)²</text>
+
+            <rect x="515" y="95" width="100" height="32" rx="6" fill="#0f766e" />
+            <text x="565" y="116" text-anchor="middle" fill="#ffffff" font-family="Fira Code, monospace" font-size="12">(n/2)²</text>
+
+            <!-- Level 2 dots -->
+            <line x1="115" y1="127" x2="90" y2="165" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" />
+            <line x1="115" y1="127" x2="140" y2="165" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" />
+            <line x1="265" y1="127" x2="240" y2="165" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" />
+            <line x1="265" y1="127" x2="290" y2="165" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" />
+            <line x1="415" y1="127" x2="390" y2="165" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" />
+            <line x1="415" y1="127" x2="440" y2="165" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" />
+            <line x1="565" y1="127" x2="540" y2="165" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" />
+            <line x1="565" y1="127" x2="590" y2="165" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3" />
+
+            <text x="340" y="182" text-anchor="middle" fill="#64748b" font-family="Plus Jakarta Sans, sans-serif" font-size="13">... log₂ n levels (each level sums to 4^i · (n/2^i)² = n²) ...</text>
+
+            <!-- Leaves -->
+            <rect x="65" y="205" width="550" height="36" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.2" />
+            <text x="340" y="228" text-anchor="middle" fill="#92400e" font-family="Fira Code, monospace" font-size="13">
+              Leaves: 4^(log₂ n) = n² nodes · Total = Θ(n² log n)
+            </text>
+          </svg>
+          <p class="svg-caption">Figure 1.1 — Recursion tree for $T(n) = 4T(n/2) + n^2$ (Case 2: equal cost per level).</p>
+        </div>
+      </section>
+
+      <section id="t-examples">
+        <h2>3. Worked Examples</h2>
+
+        <h3>Example 1 (Case 1 — Leaves Dominate): $T(n) = 9T(n/3) + n$</h3>
+        <p>
+          Here $a = 9$, $b = 3$, and $f(n) = n$. First compute the critical exponent:
+          $$n^{\log_b a} = n^{\log_3 9} = n^2$$
+          Comparing $f(n) = n$ with $n^2$, we see $f(n) = O(n^{2 - \epsilon})$ for $\epsilon = 1 &gt; 0$. Since $f(n)$ is polynomially smaller than $n^{\log_3 9}$, Case 1 applies:
+          $$T(n) = \Theta(n^2)$$
+        </p>
+
+        <h3>Example 2 (Case 2 — Balanced Work): $T(n) = 4T(n/2) + n^2$</h3>
+        <p>
+          Here $a = 4$, $b = 2$, and $f(n) = n^2$. The critical term is:
+          $$n^{\log_2 4} = n^2$$
+          Since $f(n) = \Theta(n^2 \log^0 n)$, Case 2 ($k = 0$) applies directly, multiplying by $\log n$:
+          $$T(n) = \Theta(n^2 \log n)$$
+        </p>
+
+        <h3>Example 3 (Case 3 — Root Dominates): $T(n) = 3T(n/2) + n^2$</h3>
+        <p>
+          Here $a = 3$, $b = 2$, and $f(n) = n^2$. The critical exponent is $\log_2 3 \approx 1.585$, so $n^{\log_2 3} \approx n^{1.585}$.
+          Clearly $f(n) = n^2 = \Omega(n^{\log_2 3 + \epsilon})$ for $\epsilon = 0.4$. We must also check the regularity condition:
+          $$a\,f(n/b) = 3\left(\frac{n}{2}\right)^2 = \frac{3}{4}n^2 \le c\,n^2 \quad \text{for } c = \frac{3}{4} &lt; 1$$
+          Both conditions hold, so Case 3 gives:
+          $$T(n) = \Theta(n^2)$$
+        </p>
+
+        <h3>Example 4 (Extended Case 2): $T(n) = 4T(n/2) + n^2 \log n$</h3>
+        <p>
+          With $a = 4$, $b = 2$, we have $n^{\log_2 4} = n^2$. Here $f(n) = n^2 \log^1 n = \Theta(n^{\log_b a} \log^k n)$ with $k = 1 \ge 0$. By the extended Case 2 rule:
+          $$T(n) = \Theta(n^2 \log^{1+1} n) = \Theta(n^2 \log^2 n)$$
+        </p>
+
+        <div class="callout callout-amber">
+          <div class="callout-title">Non-Applicable Case: $T(n) = 2T(n/2) + \dfrac{n}{\log n}$</div>
+          <p>
+            Here $n^{\log_2 2} = n^1 = n$. The function $f(n) = n / \log n$ is smaller than $n$, so Case 2 and Case 3 cannot apply. However, the ratio $\frac{n}{n / \log n} = \log n$ grows slower than $n^\epsilon$ for every $\epsilon &gt; 0$, so $f(n)$ is <em>not</em> polynomially smaller than $n$ either. This falls in the gap between Case 1 and Case 2 and must be solved by a recursion tree or the Akra–Bazzi method (yielding $\Theta(n \log \log n)$).
+          </p>
+        </div>
+      </section>
+
+      <section id="t-algo">
+        <h2>4. Decision Algorithm</h2>
+        <p>To classify and solve $T(n) = aT(n/b) + f(n)$ systematically:</p>
+        <ol>
+          <li>Verify the structural preconditions: $a \ge 1$ is constant, $b &gt; 1$ is constant, and $f(n)$ is asymptotically positive.</li>
+          <li>Compute the critical polynomial $g(n) = n^{\log_b a}$.</li>
+          <li>Form the ratio $r(n) = f(n) / g(n)$:
+            <ul>
+              <li>If $r(n) = O(n^{-\epsilon})$ for some $\epsilon &gt; 0$, apply <strong>Case 1</strong>: $T(n) = \Theta(g(n))$.</li>
+              <li>If $r(n) = \Theta(\log^k n)$ for some $k \ge 0$, apply <strong>Case 2</strong>: $T(n) = \Theta(g(n) \log^{k+1} n)$.</li>
+              <li>If $r(n) = \Omega(n^{\epsilon})$ for some $\epsilon &gt; 0$, verify $a\,f(n/b) \le c\,f(n)$ for a constant $c &lt; 1$ and large $n$. If satisfied, apply <strong>Case 3</strong>: $T(n) = \Theta(f(n))$.</li>
+            </ul>
+          </li>
+          <li>If $r(n)$ falls in a non-polynomial gap (e.g., $\log n$ or $1/\log n$), fall back to recursion-tree summation or Akra–Bazzi.</li>
+        </ol>
+      </section>
+
+      <section id="t-complexity">
+        <h2>5. Time Complexity &amp; Cases</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Case</th>
+                <th>Condition on $f(n)$ vs. $n^{\log_b a}$</th>
+                <th>Extra Requirement</th>
+                <th>Asymptotic Bound $T(n)$</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Case 1</strong></td>
+                <td>$f(n) = O\!\left(n^{\log_b a - \epsilon}\right)$, $\epsilon &gt; 0$</td>
+                <td>None</td>
+                <td>$\Theta\!\left(n^{\log_b a}\right)$</td>
+              </tr>
+              <tr>
+                <td><strong>Case 2</strong></td>
+                <td>$f(n) = \Theta\!\left(n^{\log_b a} \log^k n\right)$, $k \ge 0$</td>
+                <td>None</td>
+                <td>$\Theta\!\left(n^{\log_b a} \log^{k+1} n\right)$</td>
+              </tr>
+              <tr>
+                <td><strong>Case 3</strong></td>
+                <td>$f(n) = \Omega\!\left(n^{\log_b a + \epsilon}\right)$, $\epsilon &gt; 0$</td>
+                <td>$a\,f(n/b) \le c\,f(n)$ for $c &lt; 1$</td>
+                <td>$\Theta\!\left(f(n)\right)$</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="t-apps">
+        <h2>6. Applications</h2>
+        <ul>
+          <li><strong>Sorting &amp; Selection:</strong> Proving $\Theta(n \log n)$ for Merge Sort ($2T(n/2) + \Theta(n)$) and $\Theta(n)$ for Median-of-Medians.</li>
+          <li><strong>Binary Search:</strong> Immediately deriving $\Theta(\log n)$ from $T(n) = T(n/2) + \Theta(1)$ via Case 2.</li>
+          <li><strong>Matrix &amp; Integer Arithmetic:</strong> Establishing $\Theta(n^{\log_2 7}) \approx \Theta(n^{2.807})$ for Strassen's algorithm and $\Theta(n^{\log_2 3}) \approx \Theta(n^{1.585})$ for Karatsuba multiplication.</li>
+          <li><strong>Computational Geometry:</strong> Analyzing divide-and-conquer Closest Pair of Points ($2T(n/2) + \Theta(n) \implies \Theta(n \log n)$).</li>
+        </ul>
+      </section>
+
+      <section id="t-refs">
+        <h2>7. References</h2>
+        <ol>
+          <li>T. H. Cormen, C. E. Leiserson, R. L. Rivest, and C. Stein, <em>Introduction to Algorithms</em>, 4th ed., MIT Press, 2022, Chapter 4.</li>
+          <li>A. Levitin, <em>Introduction to the Design and Analysis of Algorithms</em>, 3rd ed., Pearson, 2012, Section 5.1.</li>
+          <li>J. Bentley, D. Haken, and J. Saxe, "A General Method for Solving Divide-and-Conquer Recurrences," <em>ACM SIGACT News</em>, 1980.</li>
+        </ol>
+      </section>
+
+      <nav class="topic-pager" aria-label="Topic Navigation">
+        <a class="pager-link" href="../index.html">
+          <span class="pager-dir">← Back</span>
+          <span class="pager-title">Portfolio Home</span>
+        </a>
+        <a class="pager-link next" href="strassen.html">
+          <span class="pager-dir">Next Topic →</span>
+          <span class="pager-title">02. Strassen's Matrix Multiplication</span>
+        </a>
+      </nav>
+    </main>
+
+    <aside class="toc-sidebar" aria-label="On This Page">
+      <h2 class="toc-title">On This Page</h2>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="#t-intro">1. Introduction</a></li>
+        <li><a class="toc-link" href="#t-desc">2. Description</a></li>
+        <li><a class="toc-link" href="#t-examples">3. Worked Examples</a></li>
+        <li><a class="toc-link" href="#t-algo">4. Decision Algorithm</a></li>
+        <li><a class="toc-link" href="#t-complexity">5. Time Complexity</a></li>
+        <li><a class="toc-link" href="#t-apps">6. Applications</a></li>
+        <li><a class="toc-link" href="#t-refs">7. References</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p>
+      <strong>Rohan Chivate</strong> · Roll No: 239 · USN: 01fe25BCS149 · KLE Technological University
+    </p>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+  <script src="../js/main.js"></script>
+</body>
+</html>

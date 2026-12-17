@@ -1,0 +1,5 @@
+*.exe
+*.out
+*.o
+.DS_Store
+Thumbs.db

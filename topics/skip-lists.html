@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05. Skip Lists — DAA Portfolio (26ECSC202)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-bar" aria-label="Primary Navigation">
+      <a class="brand-link" href="../index.html">
+        <span class="brand-code">26ECSC202</span>
+        <span>DAA Portfolio</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="../about-me.html">About Me</a>
+        <a class="nav-link" href="../about-course.html">About Course</a>
+        <a class="nav-link" href="../theory.html">Theory</a>
+        <a class="nav-link" href="../lab.html">Lab</a>
+        <div class="nav-dropdown">
+          <button class="dropdown-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+            Topics <span aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-menu" role="menu">
+            <a class="dropdown-item" href="master-theorem.html" role="menuitem"><span class="dropdown-num">01</span> Master Theorem</a>
+            <a class="dropdown-item" href="strassen.html" role="menuitem"><span class="dropdown-num">02</span> Strassen's Matrix Multiplication</a>
+            <a class="dropdown-item" href="combinatorial.html" role="menuitem"><span class="dropdown-num">03</span> Combinatorial Generation</a>
+            <a class="dropdown-item" href="topological-sort.html" role="menuitem"><span class="dropdown-num">04</span> Topological Sorting</a>
+            <a class="dropdown-item active" href="skip-lists.html" role="menuitem"><span class="dropdown-num">05</span> Skip Lists</a>
+            <a class="dropdown-item" href="boyer-moore.html" role="menuitem"><span class="dropdown-num">06</span> Boyer-Moore String Matching</a>
+            <a class="dropdown-item" href="tsp.html" role="menuitem"><span class="dropdown-num">07</span> TSP (Branch &amp; Bound)</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="topic-pill-bar" aria-label="Topic Quick Links">
+      <div class="topic-pill-scroll">
+        <a class="topic-pill" href="master-theorem.html">01 · Master Theorem</a>
+        <a class="topic-pill" href="strassen.html">02 · Strassen's Matrix</a>
+        <a class="topic-pill" href="combinatorial.html">03 · Combinatorial Gen</a>
+        <a class="topic-pill" href="topological-sort.html">04 · Topological Sort</a>
+        <a class="topic-pill active" href="skip-lists.html">05 · Skip Lists</a>
+        <a class="topic-pill" href="boyer-moore.html">06 · Boyer-Moore</a>
+        <a class="topic-pill" href="tsp.html">07 · TSP (Branch &amp; Bound)</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-shell">
+    <main class="article-card">
+      <header class="article-header">
+        <div class="article-meta">
+          <span class="topic-num">Topic 05</span>
+          <span class="unit-badge">Unit 3 · Randomized DS</span>
+          <span class="scope-tag">Theory + C++ Lab</span>
+        </div>
+        <h1>Skip Lists</h1>
+        <p class="article-lead">
+          A layered probabilistic linked list that achieves expected $O(\log n)$ search, insertion, and deletion by using randomized express lanes instead of strict tree rotations.
+        </p>
+        <div class="view-switcher" role="group" aria-label="Section View Switcher">
+          <button class="switch-btn active" type="button" data-view="all" aria-pressed="true">Show All</button>
+          <button class="switch-btn" type="button" data-view="theory" aria-pressed="false">Part A: Theory</button>
+          <button class="switch-btn" type="button" data-view="lab" aria-pressed="false">Part B: Lab</button>
+        </div>
+      </header>
+
+      <details class="toc-mobile">
+        <summary>On This Page</summary>
+        <ul>
+          <li><a href="#t-intro">A.1 Introduction</a></li>
+          <li><a href="#t-desc">A.2 Description</a></li>
+          <li><a href="#t-examples">A.3 Examples</a></li>
+          <li><a href="#t-algo">A.4 Algorithm</a></li>
+          <li><a href="#t-complexity">A.5 Time Complexity</a></li>
+          <li><a href="#t-apps">A.6 Applications</a></li>
+          <li><a href="#l-code">B.3 C++ Code</a></li>
+          <li><a href="#l-dry">B.4 Dry Run</a></li>
+          <li><a href="#l-io">B.6 Sample Output</a></li>
+          <li><a href="#l-perf">B.8 Performance</a></li>
+        </ul>
+      </details>
+
+      <!-- ======================== PART A: THEORY ======================== -->
+      <div id="part-a-theory">
+        <span class="part-banner">Part A · Theory</span>
+
+        <section id="t-intro">
+          <h2>1. Introduction</h2>
+          <p>
+            A sorted singly linked list supports $O(1)$ insertion once the predecessor is known, but finding that predecessor takes $O(n)$ linear traversal. Balanced binary search trees (AVL, Red-Black) achieve $O(\log n)$ search, yet require complex rotations on updates.
+          </p>
+          <p>
+            Proposed by William Pugh (1990), a <strong>Skip List</strong> layers multiple forward-pointer levels on top of a sorted base list. Higher levels skip over large blocks of keys, giving expected $O(\log n)$ search with simple pointer rewiring.
+          </p>
+        </section>
+
+        <section id="t-desc">
+          <h2>2. Description</h2>
+          <p>
+            Level 0 contains all keys in sorted order. When a new node is inserted, a fair coin flip ($p = 0.5$) decides how many extra levels ($1, 2, \dots$) the node participates in. Search begins at the highest active level of the sentinel <code>header</code> node, moves right as long as the next key is strictly smaller than the target, and drops down one level when blocked.
+          </p>
+
+          <div class="svg-container">
+            <svg viewBox="0 0 680 190" width="660" height="185" role="img" aria-label="Skip list with keys 5, 12, 19, 27, 34, 48, 56, 63">
+              <defs>
+                <marker id="sl-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b4332" />
+                </marker>
+              </defs>
+              <rect x="0" y="0" width="680" height="190" rx="8" fill="#faf9f6" />
+              <text x="20" y="42" font-family="Fira Code, monospace" font-size="11" fill="#64748b">L2</text>
+              <text x="20" y="88" font-family="Fira Code, monospace" font-size="11" fill="#64748b">L1</text>
+              <text x="20" y="136" font-family="Fira Code, monospace" font-size="11" fill="#64748b">L0</text>
+
+              <!-- Header -->
+              <rect x="48" y="24" width="38" height="126" rx="5" fill="#1b4332" />
+              <text x="67" y="92" text-anchor="middle" font-family="Fira Code, monospace" font-size="11" fill="#fff">HEAD</text>
+
+              <!-- Keys: 5, 12, 19, 27, 34, 48, 56, 63 -->
+              <!-- L0 boxes -->
+              <g font-family="Fira Code, monospace" font-size="12" text-anchor="middle">
+                <rect x="110" y="118" width="44" height="28" rx="4" fill="#fff" stroke="#0f766e" stroke-width="1.5" /><text x="132" y="136" fill="#1e293b">5</text>
+                <rect x="176" y="118" width="44" height="28" rx="4" fill="#fff" stroke="#0f766e" stroke-width="1.5" /><text x="198" y="136" fill="#1e293b">12</text>
+                <rect x="242" y="118" width="44" height="28" rx="4" fill="#fff" stroke="#0f766e" stroke-width="1.5" /><text x="264" y="136" fill="#1e293b">19</text>
+                <rect x="308" y="118" width="44" height="28" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" /><text x="330" y="136" fill="#92400e">27</text>
+                <rect x="374" y="118" width="44" height="28" rx="4" fill="#fff" stroke="#0f766e" stroke-width="1.5" /><text x="396" y="136" fill="#1e293b">34</text>
+                <rect x="440" y="118" width="44" height="28" rx="4" fill="#fff" stroke="#0f766e" stroke-width="1.5" /><text x="462" y="136" fill="#1e293b">48</text>
+                <rect x="506" y="118" width="44" height="28" rx="4" fill="#fff" stroke="#0f766e" stroke-width="1.5" /><text x="528" y="136" fill="#1e293b">56</text>
+                <rect x="572" y="118" width="44" height="28" rx="4" fill="#fff" stroke="#0f766e" stroke-width="1.5" /><text x="594" y="136" fill="#1e293b">63</text>
+
+                <!-- L1 boxes (5, 34, 63) -->
+                <rect x="110" y="72" width="44" height="26" rx="4" fill="#e8f0ec" stroke="#1b4332" /><text x="132" y="89" fill="#1b4332">5</text>
+                <rect x="374" y="72" width="44" height="26" rx="4" fill="#e8f0ec" stroke="#1b4332" /><text x="396" y="89" fill="#1b4332">34</text>
+                <rect x="572" y="72" width="44" height="26" rx="4" fill="#e8f0ec" stroke="#1b4332" /><text x="594" y="89" fill="#1b4332">63</text>
+
+                <!-- L2 box (63) -->
+                <rect x="572" y="26" width="44" height="26" rx="4" fill="#e8f0ec" stroke="#1b4332" /><text x="594" y="43" fill="#1b4332">63</text>
+              </g>
+
+              <!-- Arrows -->
+              <line x1="86" y1="39" x2="568" y2="39" stroke="#1b4332" stroke-width="1.5" marker-end="url(#sl-arr)" />
+              <line x1="86" y1="85" x2="106" y2="85" stroke="#1b4332" stroke-width="1.5" marker-end="url(#sl-arr)" />
+              <line x1="154" y1="85" x2="370" y2="85" stroke="#1b4332" stroke-width="1.5" marker-end="url(#sl-arr)" />
+              <line x1="418" y1="85" x2="568" y2="85" stroke="#1b4332" stroke-width="1.5" marker-end="url(#sl-arr)" />
+
+              <line x1="86" y1="132" x2="106" y2="132" stroke="#1b4332" stroke-width="1.4" marker-end="url(#sl-arr)" />
+              <line x1="154" y1="132" x2="172" y2="132" stroke="#1b4332" stroke-width="1.4" marker-end="url(#sl-arr)" />
+              <line x1="220" y1="132" x2="238" y2="132" stroke="#1b4332" stroke-width="1.4" marker-end="url(#sl-arr)" />
+              <line x1="286" y1="132" x2="304" y2="132" stroke="#1b4332" stroke-width="1.4" marker-end="url(#sl-arr)" />
+              <line x1="352" y1="132" x2="370" y2="132" stroke="#1b4332" stroke-width="1.4" marker-end="url(#sl-arr)" />
+              <line x1="418" y1="132" x2="436" y2="132" stroke="#1b4332" stroke-width="1.4" marker-end="url(#sl-arr)" />
+              <line x1="484" y1="132" x2="502" y2="132" stroke="#1b4332" stroke-width="1.4" marker-end="url(#sl-arr)" />
+              <line x1="550" y1="132" x2="568" y2="132" stroke="#1b4332" stroke-width="1.4" marker-end="url(#sl-arr)" />
+            </svg>
+            <p class="svg-caption">Figure 5.1 — Multi-level Skip List storing <code>{5, 12, 19, 27, 34, 48, 56, 63}</code>.</p>
+          </div>
+        </section>
+
+        <section id="t-examples">
+          <h2>3. Examples</h2>
+          <h3>Example 1: Searching for Key <code>27</code></h3>
+          <p>Start at HEAD Level 2 (next is $63 &gt; 27$, drop to Level 1). At Level 1, move to $5$ ($5 &lt; 27$), next is $34 &gt; 27$, drop to Level 0. Step right: $12 \to 19 \to 27$ (Found!).</p>
+
+          <h3>Example 2: Searching for Missing Key <code>40</code></h3>
+          <p>From HEAD Level 1: $5 \to 34$ (next is $63 &gt; 40$, drop to Level 0). Step right from $34$: next is $48 &gt; 40$. Stop and return <code>NOT FOUND</code>.</p>
+
+          <h3>Example 3: Deleting Key <code>27</code></h3>
+          <p>Record the predecessor array <code>update[]</code> while locating $27$, rewire <code>update[i]->forward[i] = target->forward[i]</code> for all levels of $27$, and free the node.</p>
+        </section>
+
+        <section id="t-algo">
+          <h2>4. Algorithm</h2>
+          <ol>
+            <li><strong>Search(key):</strong> Start at <code>cur = header</code>, <code>lvl = currentLevel</code>. While <code>cur-&gt;forward[lvl]-&gt;key &lt; key</code>, advance <code>cur</code>; then decrement <code>lvl</code> down to $0$. Check <code>cur-&gt;forward[0]-&gt;key == key</code>.</li>
+            <li><strong>Insert(key):</strong> Record <code>update[lvl] = cur</code> at each level drop. Flip coins to choose <code>rLevel</code>, allocate node, and splice pointers at levels $0 \dots rLevel$.</li>
+            <li><strong>Delete(key):</strong> Locate node via <code>update[]</code>; bypass it at every level it occupies and reclaim memory.</li>
+          </ol>
+        </section>
+
+        <section id="t-complexity">
+          <h2>5. Time Complexity</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Operation</th><th>Expected Time</th><th>Worst-Case Time</th><th>Expected Space</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Search</td><td>$O(\log n)$</td><td>$O(n)$</td><td>$O(n)$</td></tr>
+                <tr><td>Insert</td><td>$O(\log n)$</td><td>$O(n)$</td><td>$O(n)$ (avg 2 pointers/node for $p=0.5$)</td></tr>
+                <tr><td>Delete</td><td>$O(\log n)$</td><td>$O(n)$</td><td>$O(n)$</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="t-apps">
+          <h2>6. Applications</h2>
+          <ul>
+            <li><strong>Redis Sorted Sets (ZSET):</strong> Uses Skip Lists for fast $O(\log n)$ rank and range queries.</li>
+            <li><strong>LevelDB &amp; RocksDB MemTables:</strong> Lock-free concurrent Skip Lists power in-memory write buffers.</li>
+            <li><strong>Apache Lucene:</strong> Posting list skip pointers accelerate inverted-index intersections.</li>
+          </ul>
+        </section>
+
+        <section id="t-refs">
+          <h2>7. References</h2>
+          <ol>
+            <li>W. Pugh, "Skip Lists: A Probabilistic Alternative to Balanced Trees," <em>Communications of the ACM</em>, vol. 33, no. 6, pp. 668–676, 1990.</li>
+            <li>T. H. Cormen et al., <em>Introduction to Algorithms</em>, MIT Press, 2022.</li>
+          </ol>
+        </section>
+      </div>
+
+      <!-- ======================== PART B: LAB ======================== -->
+      <div id="part-b-lab">
+        <span class="part-banner">Part B · Lab Implementation</span>
+
+        <section id="l-intro">
+          <h2>1. Lab Introduction</h2>
+          <p>
+            This lab implements a pointer-based Skip List ($p = 0.5$, max level $16$) in C++11 supporting insertion, search, deletion, and level printing, and benchmarks it against a standard Binary Search Tree on up to $50{,}000$ random keys.
+          </p>
+        </section>
+
+        <section id="l-prob">
+          <h2>2. Problem Definition</h2>
+          <p>
+            Design and implement a Skip List ADT for integer keys, verify multi-level structure, search, and deletion on <code>{5, 12, 19, 27, 34, 48, 56, 63}</code>, and compare combined insert + search time against an iterative BST.
+          </p>
+        </section>
+
+        <section id="l-code">
+          <h2>3. C++ Code</h2>
+          <div class="code-container">
+            <div class="code-header">
+              <span class="code-filename">cpp/skip_list.cpp</span>
+              <button class="copy-btn" type="button">Copy Code</button>
+            </div>
+            <pre><code>/**
+ * Topic 05: Skip List vs Binary Search Tree (Insert &amp; Search Benchmark)
+ * Student: Rohan Chivate | Roll No: 239 | USN: 01fe25BCS149
+ * Course: Design and Analysis of Algorithms (26ECSC202)
+ */
+
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;chrono&gt;
+#include &lt;iomanip&gt;
+#include &lt;cstdlib&gt;
+#include &lt;climits&gt;
+
+using namespace std;
+
+struct SkipNode {
+    int key;
+    vector&lt;SkipNode*&gt; forward;
+    SkipNode(int k, int level) : key(k), forward(level + 1, NULL) {}
+};
+
+class SkipList {
+    int maxLevel;
+    double prob;
+    int currentLevel;
+    SkipNode* header;
+
+    int randomLevel() {
+        int lvl = 0;
+        while (((double)rand() / RAND_MAX) &lt; prob &amp;&amp; lvl &lt; maxLevel) {
+            lvl++;
+        }
+        return lvl;
+    }
+
+public:
+    SkipList(int maxL = 16, double p = 0.5) : maxLevel(maxL), prob(p), currentLevel(0) {
+        header = new SkipNode(INT_MIN, maxLevel);
+    }
+
+    ~SkipList() {
+        SkipNode* cur = header;
+        while (cur) {
+            SkipNode* nxt = cur-&gt;forward[0];
+            delete cur;
+            cur = nxt;
+        }
+    }
+
+    void insert(int key) {
+        vector&lt;SkipNode*&gt; update(maxLevel + 1, NULL);
+        SkipNode* cur = header;
+
+        for (int i = currentLevel; i &gt;= 0; i--) {
+            while (cur-&gt;forward[i] != NULL &amp;&amp; cur-&gt;forward[i]-&gt;key &lt; key) {
+                cur = cur-&gt;forward[i];
+            }
+            update[i] = cur;
+        }
+        cur = cur-&gt;forward[0];
+
+        if (cur == NULL || cur-&gt;key != key) {
+            int rLevel = randomLevel();
+            if (rLevel &gt; currentLevel) {
+                for (int i = currentLevel + 1; i &lt;= rLevel; i++) {
+                    update[i] = header;
+                }
+                currentLevel = rLevel;
+            }
+            SkipNode* newNode = new SkipNode(key, rLevel);
+            for (int i = 0; i &lt;= rLevel; i++) {
+                newNode-&gt;forward[i] = update[i]-&gt;forward[i];
+                update[i]-&gt;forward[i] = newNode;
+            }
+        }
+    }
+
+    bool search(int key) const {
+        SkipNode* cur = header;
+        for (int i = currentLevel; i &gt;= 0; i--) {
+            while (cur-&gt;forward[i] != NULL &amp;&amp; cur-&gt;forward[i]-&gt;key &lt; key) {
+                cur = cur-&gt;forward[i];
+            }
+        }
+        cur = cur-&gt;forward[0];
+        return (cur != NULL &amp;&amp; cur-&gt;key == key);
+    }
+
+    bool remove(int key) {
+        vector&lt;SkipNode*&gt; update(maxLevel + 1, NULL);
+        SkipNode* cur = header;
+        for (int i = currentLevel; i &gt;= 0; i--) {
+            while (cur-&gt;forward[i] != NULL &amp;&amp; cur-&gt;forward[i]-&gt;key &lt; key) {
+                cur = cur-&gt;forward[i];
+            }
+            update[i] = cur;
+        }
+        cur = cur-&gt;forward[0];
+        if (cur == NULL || cur-&gt;key != key) return false;
+
+        for (int i = 0; i &lt;= currentLevel; i++) {
+            if (update[i]-&gt;forward[i] != cur) break;
+            update[i]-&gt;forward[i] = cur-&gt;forward[i];
+        }
+        delete cur;
+        while (currentLevel &gt; 0 &amp;&amp; header-&gt;forward[currentLevel] == NULL) {
+            currentLevel--;
+        }
+        return true;
+    }
+};</code></pre>
+          </div>
+        </section>
+
+        <section id="l-dry">
+          <h2>4. Dry Run / Execution Trace</h2>
+          <p>Searching for <code>27</code> in the generated Skip List (<code>srand(239)</code>):</p>
+          <ul>
+            <li>Level 3: <code>header-&gt;forward[3]</code> is <code>63 &gt; 27</code> → drop to Level 2.</li>
+            <li>Level 2: <code>header-&gt;forward[2]</code> is <code>63 &gt; 27</code> → drop to Level 1.</li>
+            <li>Level 1: advance to <code>5</code>; next is <code>34 &gt; 27</code> → drop to Level 0.</li>
+            <li>Level 0: advance <code>5 → 12 → 19</code>; <code>cur-&gt;forward[0]</code> is <code>27 == 27</code> → <code>FOUND</code>.</li>
+          </ul>
+        </section>
+
+        <section id="l-tests">
+          <h2>5. Test Cases</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Operation</th><th>Input</th><th>Expected Outcome</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>TC-01</td><td>Insert 8 sorted keys</td><td><code>5,12,19,27,34,48,56,63</code></td><td>Level 0 sorted, upper levels populated</td></tr>
+                <tr><td>TC-02</td><td>Search present &amp; absent</td><td><code>27</code>, <code>40</code></td><td><code>FOUND</code>, <code>NOT FOUND</code></td></tr>
+                <tr><td>TC-03</td><td>Delete &amp; re-search</td><td><code>remove(27)</code></td><td><code>YES</code>, then <code>NOT FOUND</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="l-io">
+          <h2>6. Sample Input &amp; Output</h2>
+          <div class="io-block">[Test 1] Multi-level Skip List after inserting {5, 12, 19, 27, 34, 48, 56, 63}:
+  Level 3: 63
+  Level 2: 63
+  Level 1: 5 -&gt; 34 -&gt; 63
+  Level 0: 5 -&gt; 12 -&gt; 19 -&gt; 27 -&gt; 34 -&gt; 48 -&gt; 56 -&gt; 63
+
+[Test 2] Search queries:
+  Search 27: FOUND
+  Search 40: NOT FOUND
+
+[Test 3] Delete key 27 and re-search:
+  Removed 27? YES
+  Search 27 : NOT FOUND</div>
+        </section>
+
+        <section id="l-complex">
+          <h2>7. Time Complexity Analysis</h2>
+          <p>Both Skip List and random-key BST achieve $O(\log n)$ expected time per insert/search, with Skip List carrying a slightly higher constant factor due to multi-pointer <code>std::vector</code> allocations per node.</p>
+        </section>
+
+        <section id="l-perf">
+          <h2>8. Performance Observation</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Keys ($n$)</th><th>Skip List (ms)</th><th>BST (ms)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1,000</td><td>1.000</td><td>0.000</td></tr>
+                <tr><td>5,000</td><td>3.000</td><td>0.000</td></tr>
+                <tr><td>10,000</td><td>3.000</td><td>1.006</td></tr>
+                <tr><td>25,000</td><td>8.999</td><td>4.082</td></tr>
+                <tr><td>50,000</td><td>18.721</td><td>7.994</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart-container">
+            <canvas id="skipChart"></canvas>
+          </div>
+        </section>
+
+        <section id="l-comp">
+          <h2>9. Comparison</h2>
+          <p>
+            On random keys, an iterative BST has lower constant overhead ($7.99\,\text{ms}$ vs. $18.72\,\text{ms}$ at $n=50{,}000$) because each BST node uses two fixed pointers instead of a heap-allocated <code>vector</code>. However, on sorted insertions, an unbalanced BST degrades to $O(n^2)$ while a Skip List remains $O(n \log n)$ with high probability.
+          </p>
+        </section>
+
+        <section id="l-conc">
+          <h2>10. Brief Conclusion</h2>
+          <p>
+            Skip Lists offer $O(\log n)$ expected performance that is immune to sorted-input degradation, with far simpler code than AVL or Red-Black trees.
+          </p>
+        </section>
+
+        <section id="l-refs">
+          <h2>11. References</h2>
+          <ol>
+            <li>W. Pugh, "Skip Lists: A Probabilistic Alternative to Balanced Trees," <em>CACM</em>, 1990.</li>
+            <li>T. H. Cormen et al., <em>Introduction to Algorithms</em>, MIT Press, 2022.</li>
+          </ol>
+        </section>
+      </div>
+
+      <nav class="topic-pager" aria-label="Topic Navigation">
+        <a class="pager-link" href="topological-sort.html">
+          <span class="pager-dir">← Previous</span>
+          <span class="pager-title">04. Topological Sorting</span>
+        </a>
+        <a class="pager-link next" href="boyer-moore.html">
+          <span class="pager-dir">Next Topic →</span>
+          <span class="pager-title">06. Boyer-Moore String Matching</span>
+        </a>
+      </nav>
+    </main>
+
+    <aside class="toc-sidebar" aria-label="On This Page">
+      <h2 class="toc-title">On This Page</h2>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="#t-intro">A.1 Introduction</a></li>
+        <li><a class="toc-link" href="#t-desc">A.2 Description</a></li>
+        <li><a class="toc-link" href="#t-examples">A.3 Examples</a></li>
+        <li><a class="toc-link" href="#t-algo">A.4 Algorithm</a></li>
+        <li><a class="toc-link" href="#t-complexity">A.5 Time Complexity</a></li>
+        <li><a class="toc-link" href="#l-code">B.3 C++ Code</a></li>
+        <li><a class="toc-link" href="#l-dry">B.4 Dry Run</a></li>
+        <li><a class="toc-link" href="#l-io">B.6 Sample Output</a></li>
+        <li><a class="toc-link" href="#l-perf">B.8 Performance</a></li>
+        <li><a class="toc-link" href="#l-comp">B.9 Comparison</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p>
+      <strong>Rohan Chivate</strong> · Roll No: 239 · USN: 01fe25BCS149 · KLE Technological University
+    </p>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    new Chart(document.getElementById("skipChart"), {
+      type: "line",
+      data: {
+        labels: ["1k", "5k", "10k", "25k", "50k"],
+        datasets: [
+          {
+            label: "Skip List (ms)",
+            data: [1.0, 3.0, 3.0, 8.999, 18.721],
+            borderColor: "#1b4332",
+            backgroundColor: "rgba(27, 67, 50, 0.12)",
+            borderWidth: 2.5,
+            tension: 0.25
+          },
+          {
+            label: "Iterative BST (ms)",
+            data: [0.0, 0.0, 1.006, 4.082, 7.994],
+            borderColor: "#0f766e",
+            backgroundColor: "rgba(15, 118, 110, 0.12)",
+            borderWidth: 2.5,
+            tension: 0.25
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "top" } },
+        scales: {
+          x: { title: { display: true, text: "Number of Keys (n)" }, grid: { color: "#e2e8f0" } },
+          y: { title: { display: true, text: "Runtime (ms)" }, grid: { color: "#e2e8f0" } }
+        }
+      }
+    });
+  </script>
+  <script src="../js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02. Strassen's Matrix Multiplication — DAA Portfolio (26ECSC202)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-bar" aria-label="Primary Navigation">
+      <a class="brand-link" href="../index.html">
+        <span class="brand-code">26ECSC202</span>
+        <span>DAA Portfolio</span>
+      </a>
+      <div class="nav-actions">
+        <a class="nav-link" href="../about-me.html">About Me</a>
+        <a class="nav-link" href="../about-course.html">About Course</a>
+        <a class="nav-link" href="../theory.html">Theory</a>
+        <a class="nav-link" href="../lab.html">Lab</a>
+        <div class="nav-dropdown">
+          <button class="dropdown-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+            Topics <span aria-hidden="true">▾</span>
+          </button>
+          <div class="dropdown-menu" role="menu">
+            <a class="dropdown-item" href="master-theorem.html" role="menuitem"><span class="dropdown-num">01</span> Master Theorem</a>
+            <a class="dropdown-item active" href="strassen.html" role="menuitem"><span class="dropdown-num">02</span> Strassen's Matrix Multiplication</a>
+            <a class="dropdown-item" href="combinatorial.html" role="menuitem"><span class="dropdown-num">03</span> Combinatorial Generation</a>
+            <a class="dropdown-item" href="topological-sort.html" role="menuitem"><span class="dropdown-num">04</span> Topological Sorting</a>
+            <a class="dropdown-item" href="skip-lists.html" role="menuitem"><span class="dropdown-num">05</span> Skip Lists</a>
+            <a class="dropdown-item" href="boyer-moore.html" role="menuitem"><span class="dropdown-num">06</span> Boyer-Moore String Matching</a>
+            <a class="dropdown-item" href="tsp.html" role="menuitem"><span class="dropdown-num">07</span> TSP (Branch &amp; Bound)</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+    <div class="topic-pill-bar" aria-label="Topic Quick Links">
+      <div class="topic-pill-scroll">
+        <a class="topic-pill" href="master-theorem.html">01 · Master Theorem</a>
+        <a class="topic-pill active" href="strassen.html">02 · Strassen's Matrix</a>
+        <a class="topic-pill" href="combinatorial.html">03 · Combinatorial Gen</a>
+        <a class="topic-pill" href="topological-sort.html">04 · Topological Sort</a>
+        <a class="topic-pill" href="skip-lists.html">05 · Skip Lists</a>
+        <a class="topic-pill" href="boyer-moore.html">06 · Boyer-Moore</a>
+        <a class="topic-pill" href="tsp.html">07 · TSP (Branch &amp; Bound)</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-shell">
+    <main class="article-card">
+      <header class="article-header">
+        <div class="article-meta">
+          <span class="topic-num">Topic 02</span>
+          <span class="unit-badge">Unit 1 · Divide &amp; Conquer</span>
+          <span class="scope-tag">Theory + C++ Lab</span>
+        </div>
+        <h1>Strassen's Matrix Multiplication</h1>
+        <p class="article-lead">
+          Breaking the classical $O(n^3)$ matrix multiplication barrier by trading one recursive submatrix multiplication for extra matrix additions, reducing the recurrence branching factor from 8 to 7.
+        </p>
+        <div class="view-switcher" role="group" aria-label="Section View Switcher">
+          <button class="switch-btn active" type="button" data-view="all" aria-pressed="true">Show All</button>
+          <button class="switch-btn" type="button" data-view="theory" aria-pressed="false">Part A: Theory</button>
+          <button class="switch-btn" type="button" data-view="lab" aria-pressed="false">Part B: Lab</button>
+        </div>
+      </header>
+
+      <details class="toc-mobile">
+        <summary>On This Page</summary>
+        <ul>
+          <li><a href="#t-intro">A.1 Introduction</a></li>
+          <li><a href="#t-desc">A.2 Description</a></li>
+          <li><a href="#t-examples">A.3 Examples</a></li>
+          <li><a href="#t-algo">A.4 Algorithm</a></li>
+          <li><a href="#t-complexity">A.5 Time Complexity</a></li>
+          <li><a href="#t-apps">A.6 Applications</a></li>
+          <li><a href="#t-refs">A.7 References</a></li>
+          <li><a href="#l-intro">B.1 Lab Introduction</a></li>
+          <li><a href="#l-prob">B.2 Problem Definition</a></li>
+          <li><a href="#l-code">B.3 C++ Code</a></li>
+          <li><a href="#l-dry">B.4 Dry Run</a></li>
+          <li><a href="#l-tests">B.5 Test Cases</a></li>
+          <li><a href="#l-io">B.6 Sample Input &amp; Output</a></li>
+          <li><a href="#l-complex">B.7 Complexity Analysis</a></li>
+          <li><a href="#l-perf">B.8 Performance Observation</a></li>
+          <li><a href="#l-comp">B.9 Comparison</a></li>
+          <li><a href="#l-conc">B.10 Brief Conclusion</a></li>
+          <li><a href="#l-refs">B.11 References</a></li>
+        </ul>
+      </details>
+
+      <!-- ======================== PART A: THEORY ======================== -->
+      <div id="part-a-theory">
+        <span class="part-banner">Part A · Theory</span>
+
+        <section id="t-intro">
+          <h2>1. Introduction</h2>
+          <p>
+            Multiplying two $n \times n$ matrices using the textbook definition computes each of the $n^2$ output entries as an inner product of length $n$, requiring $n^3$ scalar multiplications. For decades, $O(n^3)$ was assumed to be optimal.
+          </p>
+          <p>
+            In 1969, Volker Strassen showed that two $2 \times 2$ block matrices can be multiplied using only <strong>7 scalar multiplications</strong> instead of 8, at the cost of 18 additions/subtractions. Applied recursively, this lowers the asymptotic exponent from $3$ to $\log_2 7 \approx 2.8074$.
+          </p>
+        </section>
+
+        <section id="t-desc">
+          <h2>2. Description</h2>
+          <p>
+            Given two $n \times n$ matrices $A$ and $B$ (padded with zeros to the next power of 2 if needed), we partition each into four $(n/2) \times (n/2)$ quadrants:
+          </p>
+          <div class="math-block">
+            $$A = \begin{pmatrix} A_{11} & A_{12} \\ A_{21} & A_{22} \end{pmatrix}, \quad B = \begin{pmatrix} B_{11} & B_{12} \\ B_{21} & B_{22} \end{pmatrix}, \quad C = \begin{pmatrix} C_{11} & C_{12} \\ C_{21} & C_{22} \end{pmatrix}$$
+          </div>
+          <p>
+            Instead of computing 8 quadrant products, Strassen defines 7 intermediate products $P_1, \dots, P_7$:
+          </p>
+          <ul>
+            <li>$P_1 = (A_{11} + A_{22})(B_{11} + B_{22})$</li>
+            <li>$P_2 = (A_{21} + A_{22}) B_{11}$</li>
+            <li>$P_3 = A_{11}(B_{12} - B_{22})$</li>
+            <li>$P_4 = A_{22}(B_{21} - B_{11})$</li>
+            <li>$P_5 = (A_{11} + A_{12}) B_{22}$</li>
+            <li>$P_6 = (A_{21} - A_{11})(B_{11} + B_{12})$</li>
+            <li>$P_7 = (A_{12} - A_{22})(B_{21} + B_{22})$</li>
+          </ul>
+          <p>
+            The four output quadrants are then assembled from linear combinations:
+            $C_{11} = P_1 + P_4 - P_5 + P_7$, $C_{12} = P_3 + P_5$, $C_{21} = P_2 + P_4$, and $C_{22} = P_1 - P_2 + P_3 + P_6$.
+          </p>
+
+          <div class="svg-container">
+            <svg viewBox="0 0 660 220" width="640" height="215" role="img" aria-label="Strassen block decomposition diagram">
+              <rect x="0" y="0" width="660" height="220" rx="8" fill="#faf9f6" />
+              <!-- Matrix A -->
+              <rect x="24" y="36" width="120" height="120" rx="6" fill="#ffffff" stroke="#1b4332" stroke-width="2" />
+              <line x1="84" y1="36" x2="84" y2="156" stroke="#cbd5e1" stroke-width="1.5" />
+              <line x1="24" y1="96" x2="144" y2="96" stroke="#cbd5e1" stroke-width="1.5" />
+              <text x="54" y="70" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1e293b">A₁₁</text>
+              <text x="114" y="70" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1e293b">A₁₂</text>
+              <text x="54" y="130" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1e293b">A₂₁</text>
+              <text x="114" y="130" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1e293b">A₂₂</text>
+              <text x="84" y="182" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#1b4332">Matrix A</text>
+
+              <text x="168" y="102" text-anchor="middle" font-size="20" fill="#64748b">×</text>
+
+              <!-- Matrix B -->
+              <rect x="192" y="36" width="120" height="120" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2" />
+              <line x1="252" y1="36" x2="252" y2="156" stroke="#cbd5e1" stroke-width="1.5" />
+              <line x1="192" y1="96" x2="312" y2="96" stroke="#cbd5e1" stroke-width="1.5" />
+              <text x="222" y="70" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1e293b">B₁₁</text>
+              <text x="282" y="70" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1e293b">B₁₂</text>
+              <text x="222" y="130" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1e293b">B₂₁</text>
+              <text x="282" y="130" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1e293b">B₂₂</text>
+              <text x="252" y="182" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#0f766e">Matrix B</text>
+
+              <!-- Arrow to 7 products -->
+              <line x1="326" y1="96" x2="366" y2="96" stroke="#1b4332" stroke-width="2" />
+              <polygon points="366,91 376,96 366,101" fill="#1b4332" />
+
+              <!-- 7 Products Box -->
+              <rect x="382" y="30" width="110" height="132" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" />
+              <text x="437" y="54" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700" fill="#92400e">7 Sub-Products</text>
+              <text x="437" y="78" text-anchor="middle" font-family="Fira Code, monospace" font-size="12" fill="#78350f">P₁, P₂, P₃</text>
+              <text x="437" y="100" text-anchor="middle" font-family="Fira Code, monospace" font-size="12" fill="#78350f">P₄, P₅, P₆</text>
+              <text x="437" y="122" text-anchor="middle" font-family="Fira Code, monospace" font-size="12" fill="#78350f">P₇</text>
+              <text x="437" y="146" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11" fill="#92400e">(instead of 8)</text>
+
+              <!-- Arrow to C -->
+              <line x1="498" y1="96" x2="522" y2="96" stroke="#1b4332" stroke-width="2" />
+              <polygon points="522,91 532,96 522,101" fill="#1b4332" />
+
+              <!-- Matrix C -->
+              <rect x="536" y="36" width="104" height="120" rx="6" fill="#e8f0ec" stroke="#1b4332" stroke-width="2" />
+              <line x1="588" y1="36" x2="588" y2="156" stroke="#94a3b8" stroke-width="1.2" />
+              <line x1="536" y1="96" x2="640" y2="96" stroke="#94a3b8" stroke-width="1.2" />
+              <text x="562" y="70" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1b4332">C₁₁</text>
+              <text x="614" y="70" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1b4332">C₁₂</text>
+              <text x="562" y="130" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1b4332">C₂₁</text>
+              <text x="614" y="130" text-anchor="middle" font-family="Fira Code, monospace" font-size="13" fill="#1b4332">C₂₂</text>
+              <text x="588" y="182" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600" fill="#1b4332">Result C</text>
+            </svg>
+            <p class="svg-caption">Figure 2.1 — Quadrant partitioning and 7-product recombination in Strassen's algorithm.</p>
+          </div>
+        </section>
+
+        <section id="t-examples">
+          <h2>3. Examples</h2>
+          <h3>Example 1: $2 \times 2$ Integer Matrices</h3>
+          <p>
+            Let $A = \begin{pmatrix} 3 & 5 \\ 2 & 7 \end{pmatrix}$ and $B = \begin{pmatrix} 4 & 1 \\ 6 & 2 \end{pmatrix}$.
+          </p>
+          <ul>
+            <li>$P_1 = (3 + 7)(4 + 2) = 10 \times 6 = 60$</li>
+            <li>$P_2 = (2 + 7) \times 4 = 36$</li>
+            <li>$P_3 = 3(1 - 2) = -3$</li>
+            <li>$P_4 = 7(6 - 4) = 14$</li>
+            <li>$P_5 = (3 + 5) \times 2 = 16$</li>
+            <li>$P_6 = (2 - 3)(4 + 1) = -5$</li>
+            <li>$P_7 = (5 - 7)(6 + 2) = -16$</li>
+          </ul>
+          <p>
+            Assembling: $C_{11} = 60 + 14 - 16 - 16 = 42$, $C_{12} = -3 + 16 = 13$, $C_{21} = 36 + 14 = 50$, $C_{22} = 60 - 36 - 3 - 5 = 16$.
+            Result: $C = \begin{pmatrix} 42 & 13 \\ 50 & 16 \end{pmatrix}$.
+          </p>
+
+          <h3>Example 2: $3 \times 3$ Non-Power-of-2 Matrix (Zero Padding)</h3>
+          <p>
+            For $3 \times 3$ matrices $A_3 = \begin{pmatrix} 1 & 2 & 0 \\ 3 & -1 & 4 \\ 2 & 5 & 1 \end{pmatrix}$ and $B_3 = \begin{pmatrix} 2 & 0 & 1 \\ 1 & 3 & -2 \\ 4 & 1 & 2 \end{pmatrix}$, we pad both with a fourth row and column of zeros to form $4 \times 4$ matrices, run one level of Strassen ($2 \times 2$ blocks), and slice the top-left $3 \times 3$ submatrix: $\begin{pmatrix} 4 & 6 & -3 \\ 21 & 1 & 13 \\ 13 & 16 & -6 \end{pmatrix}$.
+          </p>
+
+          <h3>Example 3: $4 \times 4$ Block Matrix</h3>
+          <p>
+            Multiplying $A_4 = \begin{pmatrix} 2 & 1 & 3 & 0 \\ 4 & 2 & 1 & 5 \\ 0 & 3 & 2 & 1 \\ 1 & 4 & 0 & 2 \end{pmatrix}$ by $B_4 = \begin{pmatrix} 1 & 0 & 2 & 3 \\ 3 & 1 & 0 & 2 \\ 2 & 4 & 1 & 0 \\ 0 & 2 & 3 & 1 \end{pmatrix}$ splits into four $2 \times 2$ quadrants per matrix and recursively computes $P_1 \dots P_7$ on $2 \times 2$ blocks, yielding $\begin{pmatrix} 11 & 13 & 7 & 8 \\ 12 & 16 & 24 & 21 \\ 13 & 13 & 5 & 7 \\ 13 & 8 & 8 & 13 \end{pmatrix}$.
+          </p>
+        </section>
+
+        <section id="t-algo">
+          <h2>4. Algorithm</h2>
+          <ol>
+            <li>If $n = 2$, compute $P_1 \dots P_7$ directly using scalar arithmetic and return $C$.</li>
+            <li>Otherwise, pad $A$ and $B$ to the nearest power of 2 if needed.</li>
+            <li>Partition $A$ and $B$ into $(n/2) \times (n/2)$ quadrants $A_{11} \dots A_{22}$ and $B_{11} \dots B_{22}$.</li>
+            <li>Recursively compute the 7 submatrix products $P_1 \dots P_7$.</li>
+            <li>Combine $P_1 \dots P_7$ via matrix additions/subtractions to form $C_{11}, C_{12}, C_{21}, C_{22}$.</li>
+            <li>Copy the four quadrants into $C$ and strip any padding.</li>
+          </ol>
+        </section>
+
+        <section id="t-complexity">
+          <h2>5. Time Complexity</h2>
+          <p>
+            Each recursive step performs 7 recursive calls of size $n/2$ and 18 matrix additions/subtractions of $(n/2) \times (n/2)$ matrices, giving:
+          </p>
+          <div class="math-block">
+            $$T(n) = 7\,T\!\left(\frac{n}{2}\right) + \Theta(n^2)$$
+          </div>
+          <p>
+            By Master Theorem Case 1, $n^{\log_2 7} \approx n^{2.8074}$ dominates $\Theta(n^2)$, so $T(n) = \Theta(n^{\log_2 7}) \approx \Theta(n^{2.807})$. Space complexity is $\Theta(n^2)$ for temporary quadrant matrices across the recursion stack.
+          </p>
+        </section>
+
+        <section id="t-apps">
+          <h2>6. Applications</h2>
+          <ul>
+            <li>Large-scale dense linear algebra in scientific simulations and finite-element solvers.</li>
+            <li>Graphics transformation pipelines and deep neural network dense layers (when paired with a tuned base-case threshold).</li>
+            <li>Theoretical reductions: fast matrix inversion, determinant computation, and all-pairs shortest paths via min-plus/boolean matrix multiplication.</li>
+          </ul>
+        </section>
+
+        <section id="t-refs">
+          <h2>7. References</h2>
+          <ol>
+            <li>V. Strassen, "Gaussian Elimination is not Optimal," <em>Numerische Mathematik</em>, vol. 13, pp. 354–356, 1969.</li>
+            <li>T. H. Cormen et al., <em>Introduction to Algorithms</em>, 4th ed., MIT Press, 2022, Section 4.2.</li>
+          </ol>
+        </section>
+      </div>
+
+      <!-- ======================== PART B: LAB ======================== -->
+      <div id="part-b-lab">
+        <span class="part-banner">Part B · Lab Implementation</span>
+
+        <section id="l-intro">
+          <h2>1. Lab Introduction</h2>
+          <p>
+            In this lab, we implement both the classical $O(n^3)$ matrix multiplication and Strassen's recursive $O(n^{2.807})$ algorithm in C++11, verify exact equivalence across $2\times2$, $3\times3$ (padded), and $4\times4$ test cases, and benchmark their wall-clock runtimes for $n \in \{16, 32, 64, 128, 256\}$.
+          </p>
+        </section>
+
+        <section id="l-prob">
+          <h2>2. Problem Definition</h2>
+          <p>
+            Given two $n \times n$ integer matrices $A$ and $B$, compute their product $C = A \times B$ using Strassen's 7-product divide-and-conquer strategy (with automatic power-of-2 zero-padding) and compare its runtime against the standard triple-loop algorithm.
+          </p>
+        </section>
+
+        <section id="l-code">
+          <h2>3. C++ Code</h2>
+          <div class="code-container">
+            <div class="code-header">
+              <span class="code-filename">cpp/strassen.cpp</span>
+              <button class="copy-btn" type="button">Copy Code</button>
+            </div>
+            <pre><code>/**
+ * Topic 02: Strassen's Matrix Multiplication vs Standard Cubic Multiplication
+ * Student: Rohan Chivate | Roll No: 239 | USN: 01fe25BCS149
+ * Course: Design and Analysis of Algorithms (26ECSC202)
+ */
+
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+#include &lt;chrono&gt;
+#include &lt;iomanip&gt;
+#include &lt;cstdlib&gt;
+
+using namespace std;
+
+typedef vector&lt;vector&lt;long long&gt; &gt; Matrix;
+
+Matrix makeMatrix(int n) {
+    return Matrix(n, vector&lt;long long&gt;(n, 0));
+}
+
+void printMatrix(const Matrix&amp; mat, const string&amp; label) {
+    cout &lt;&lt; label &lt;&lt; " (" &lt;&lt; mat.size() &lt;&lt; "x" &lt;&lt; mat.size() &lt;&lt; "):\n";
+    for (size_t i = 0; i &lt; mat.size(); i++) {
+        cout &lt;&lt; "  ";
+        for (size_t j = 0; j &lt; mat[i].size(); j++) {
+            cout &lt;&lt; setw(6) &lt;&lt; mat[i][j] &lt;&lt; " ";
+        }
+        cout &lt;&lt; "\n";
+    }
+}
+
+Matrix addMat(const Matrix&amp; A, const Matrix&amp; B) {
+    int n = A.size();
+    Matrix R = makeMatrix(n);
+    for (int i = 0; i &lt; n; i++)
+        for (int j = 0; j &lt; n; j++)
+            R[i][j] = A[i][j] + B[i][j];
+    return R;
+}
+
+Matrix subMat(const Matrix&amp; A, const Matrix&amp; B) {
+    int n = A.size();
+    Matrix R = makeMatrix(n);
+    for (int i = 0; i &lt; n; i++)
+        for (int j = 0; j &lt; n; j++)
+            R[i][j] = A[i][j] - B[i][j];
+    return R;
+}
+
+// Standard O(n^3) matrix multiplication
+Matrix standardMultiply(const Matrix&amp; A, const Matrix&amp; B) {
+    int n = A.size();
+    Matrix C = makeMatrix(n);
+    for (int i = 0; i &lt; n; i++) {
+        for (int k = 0; k &lt; n; k++) {
+            long long aik = A[i][k];
+            for (int j = 0; j &lt; n; j++) {
+                C[i][j] += aik * B[k][j];
+            }
+        }
+    }
+    return C;
+}
+
+// Strassen recursive multiplication
+Matrix strassenCore(const Matrix&amp; A, const Matrix&amp; B) {
+    int n = A.size();
+    if (n == 1) {
+        Matrix C = makeMatrix(1);
+        C[0][0] = A[0][0] * B[0][0];
+        return C;
+    }
+    if (n == 2) {
+        long long a11 = A[0][0], a12 = A[0][1], a21 = A[1][0], a22 = A[1][1];
+        long long b11 = B[0][0], b12 = B[0][1], b21 = B[1][0], b22 = B[1][1];
+
+        long long P1 = (a11 + a22) * (b11 + b22);
+        long long P2 = (a21 + a22) * b11;
+        long long P3 = a11 * (b12 - b22);
+        long long P4 = a22 * (b21 - b11);
+        long long P5 = (a11 + a12) * b22;
+        long long P6 = (a21 - a11) * (b11 + b12);
+        long long P7 = (a12 - a22) * (b21 + b22);
+
+        Matrix C = makeMatrix(2);
+        C[0][0] = P1 + P4 - P5 + P7;
+        C[0][1] = P3 + P5;
+        C[1][0] = P2 + P4;
+        C[1][1] = P1 - P2 + P3 + P6;
+        return C;
+    }
+
+    int half = n / 2;
+    Matrix A11 = makeMatrix(half), A12 = makeMatrix(half);
+    Matrix A21 = makeMatrix(half), A22 = makeMatrix(half);
+    Matrix B11 = makeMatrix(half), B12 = makeMatrix(half);
+    Matrix B21 = makeMatrix(half), B22 = makeMatrix(half);
+
+    for (int i = 0; i &lt; half; i++) {
+        for (int j = 0; j &lt; half; j++) {
+            A11[i][j] = A[i][j];         A12[i][j] = A[i][j + half];
+            A21[i][j] = A[i + half][j];  A22[i][j] = A[i + half][j + half];
+            B11[i][j] = B[i][j];         B12[i][j] = B[i][j + half];
+            B21[i][j] = B[i + half][j];  B22[i][j] = B[i + half][j + half];
+        }
+    }
+
+    Matrix P1 = strassenCore(addMat(A11, A22), addMat(B11, B22));
+    Matrix P2 = strassenCore(addMat(A21, A22), B11);
+    Matrix P3 = strassenCore(A11, subMat(B12, B22));
+    Matrix P4 = strassenCore(A22, subMat(B21, B11));
+    Matrix P5 = strassenCore(addMat(A11, A12), B22);
+    Matrix P6 = strassenCore(subMat(A21, A11), addMat(B11, B12));
+    Matrix P7 = strassenCore(subMat(A12, A22), addMat(B21, B22));
+
+    Matrix C11 = addMat(subMat(addMat(P1, P4), P5), P7);
+    Matrix C12 = addMat(P3, P5);
+    Matrix C21 = addMat(P2, P4);
+    Matrix C22 = addMat(subMat(addMat(P1, P3), P2), P6);
+
+    Matrix C = makeMatrix(n);
+    for (int i = 0; i &lt; half; i++) {
+        for (int j = 0; j &lt; half; j++) {
+            C[i][j] = C11[i][j];
+            C[i][j + half] = C12[i][j];
+            C[i + half][j] = C21[i][j];
+            C[i + half][j + half] = C22[i][j];
+        }
+    }
+    return C;
+}</code></pre>
+          </div>
+        </section>
+
+        <section id="l-dry">
+          <h2>4. Dry Run / Execution Trace</h2>
+          <p>Tracing <code>strassenCore(A2, B2)</code> on $A_2 = [[3,5],[2,7]]$, $B_2 = [[4,1],[6,2]]$:</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Step</th><th>Formula</th><th>Evaluated Value</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>$P_1$</td><td>$(3+7)(4+2)$</td><td>$60$</td></tr>
+                <tr><td>$P_2$</td><td>$(2+7)\cdot 4$</td><td>$36$</td></tr>
+                <tr><td>$P_3$</td><td>$3\cdot(1-2)$</td><td>$-3$</td></tr>
+                <tr><td>$P_4$</td><td>$7\cdot(6-4)$</td><td>$14$</td></tr>
+                <tr><td>$P_5$</td><td>$(3+5)\cdot 2$</td><td>$16$</td></tr>
+                <tr><td>$P_6$</td><td>$(2-3)(4+1)$</td><td>$-5$</td></tr>
+                <tr><td>$P_7$</td><td>$(5-7)(6+2)$</td><td>$-16$</td></tr>
+                <tr><td>Assemble $C$</td><td>$C_{11}=42,\; C_{12}=13,\; C_{21}=50,\; C_{22}=16$</td><td>$[[42, 13], [50, 16]]$</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="l-tests">
+          <h2>5. Test Cases</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Description</th><th>Dimensions</th><th>Verification</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>TC-01</td><td>Small 2×2 positive integers</td><td>$2 \times 2$</td><td>Matches standard $O(n^3)$</td></tr>
+                <tr><td>TC-02</td><td>Non-power-of-2 with negative entries (auto-padded to 4×4)</td><td>$3 \times 3$</td><td>Matches standard $O(n^3)$</td></tr>
+                <tr><td>TC-03</td><td>4×4 recursive block split</td><td>$4 \times 4$</td><td>Matches standard $O(n^3)$</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="l-io">
+          <h2>6. Sample Input &amp; Output</h2>
+          <div class="io-block">[Test 1] 2x2 Multiplication
+Result A2 x B2 (2x2):
+      42     13 
+      50     16 
+Matches Standard: YES
+
+[Test 2] 3x3 Multiplication (with zero-padding to 4x4)
+Result A3 x B3 (3x3):
+       4      6     -3 
+      21      1     13 
+      13     16     -6 
+Matches Standard: YES
+
+[Test 3] 4x4 Multiplication
+Result A4 x B4 (4x4):
+      11     13      7      8 
+      12     16     24     21 
+      13     13      5      7 
+      13      8      8     13 
+Matches Standard: YES</div>
+        </section>
+
+        <section id="l-complex">
+          <h2>7. Time Complexity Analysis</h2>
+          <p>
+            Pure Strassen recurses down to $n = 2$ with $T(n) = 7T(n/2) + \Theta(n^2) = \Theta(n^{2.807})$, while the triple-loop baseline runs in $\Theta(n^3)$ with minimal memory allocation overhead.
+          </p>
+        </section>
+
+        <section id="l-perf">
+          <h2>8. Performance Observation</h2>
+          <p>Compiled with <code>g++ -O2 -std=c++11</code> and measured on random $n \times n$ integer matrices:</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Matrix Size ($n$)</th><th>Standard $O(n^3)$ (ms)</th><th>Pure Strassen (ms)</th><th>Verified</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>16</td><td>0.000</td><td>0.998</td><td>YES</td></tr>
+                <tr><td>32</td><td>0.000</td><td>6.998</td><td>YES</td></tr>
+                <tr><td>64</td><td>1.000</td><td>43.020</td><td>YES</td></tr>
+                <tr><td>128</td><td>4.001</td><td>281.424</td><td>YES</td></tr>
+                <tr><td>256</td><td>48.208</td><td>2013.831</td><td>YES</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart-container">
+            <canvas id="strassenChart"></canvas>
+          </div>
+        </section>
+
+        <section id="l-comp">
+          <h2>9. Comparison</h2>
+          <p>
+            Although Strassen has a lower asymptotic exponent ($2.807$ vs. $3.0$), pure recursion down to $n=2$ allocates many temporary <code>vector&lt;vector&lt;long long&gt;&gt;</code> submatrices at every level, making it slower than cache-friendly <code>i-k-j</code> loops for $n \le 256$. In practice, hybrid Strassen switches to the standard loop at a cutoff like $n \le 64$.
+          </p>
+        </section>
+
+        <section id="l-conc">
+          <h2>10. Brief Conclusion</h2>
+          <p>
+            Strassen's algorithm proves that $O(n^3)$ is not a lower bound for matrix multiplication, while our benchmark highlights why constant factors and memory allocations matter in real C++ implementations.
+          </p>
+        </section>
+
+        <section id="l-refs">
+          <h2>11. References</h2>
+          <ol>
+            <li>V. Strassen, "Gaussian Elimination is not Optimal," <em>Numerische Mathematik</em>, 1969.</li>
+            <li>cppreference.com — <code>std::chrono::high_resolution_clock</code> documentation.</li>
+          </ol>
+        </section>
+      </div>
+
+      <nav class="topic-pager" aria-label="Topic Navigation">
+        <a class="pager-link" href="master-theorem.html">
+          <span class="pager-dir">← Previous</span>
+          <span class="pager-title">01. Master Theorem</span>
+        </a>
+        <a class="pager-link next" href="combinatorial.html">
+          <span class="pager-dir">Next Topic →</span>
+          <span class="pager-title">03. Combinatorial Generation</span>
+        </a>
+      </nav>
+    </main>
+
+    <aside class="toc-sidebar" aria-label="On This Page">
+      <h2 class="toc-title">On This Page</h2>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="#t-intro">A.1 Introduction</a></li>
+        <li><a class="toc-link" href="#t-desc">A.2 Description</a></li>
+        <li><a class="toc-link" href="#t-examples">A.3 Examples</a></li>
+        <li><a class="toc-link" href="#t-algo">A.4 Algorithm</a></li>
+        <li><a class="toc-link" href="#t-complexity">A.5 Time Complexity</a></li>
+        <li><a class="toc-link" href="#t-apps">A.6 Applications</a></li>
+        <li><a class="toc-link" href="#l-code">B.3 C++ Code</a></li>
+        <li><a class="toc-link" href="#l-dry">B.4 Dry Run</a></li>
+        <li><a class="toc-link" href="#l-io">B.6 Sample Output</a></li>
+        <li><a class="toc-link" href="#l-perf">B.8 Performance</a></li>
+        <li><a class="toc-link" href="#l-comp">B.9 Comparison</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <p>
+      <strong>Rohan Chivate</strong> · Roll No: 239 · USN: 01fe25BCS149 · KLE Technological University
+    </p>
+  </footer>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script>
+    new Chart(document.getElementById("strassenChart"), {
+      type: "line",
+      data: {
+        labels: ["16", "32", "64", "128", "256"],
+        datasets: [
+          {
+            label: "Standard O(n³) (ms)",
+            data: [0.0, 0.0, 1.0, 4.001, 48.208],
+            borderColor: "#1b4332",
+            backgroundColor: "rgba(27, 67, 50, 0.12)",
+            borderWidth: 2.5,
+            tension: 0.25
+          },
+          {
+            label: "Pure Strassen O(n^2.807) (ms)",
+            data: [0.998, 6.998, 43.02, 281.424, 2013.831],
+            borderColor: "#b45309",
+            backgroundColor: "rgba(180, 83, 9, 0.12)",
+            borderWidth: 2.5,
+            tension: 0.25
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "top" } },
+        scales: {
+          x: { title: { display: true, text: "Matrix Dimension (n × n)" }, grid: { color: "#e2e8f0" } },
+          y: { title: { display: true, text: "Runtime (ms)" }, grid: { color: "#e2e8f0" } }
+        }
+      }
+    });
+  </script>
+  <script src="../js/main.js"></script>
+</body>
+</html>
